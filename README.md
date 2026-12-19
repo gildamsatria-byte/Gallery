@@ -1,3 +1,77 @@
-# Gallery
+# Galeri Desain Octopus
 
-Galeri Desain Octopus. Kode aplikasinya ada di pull request pertama.
+Galeri bergaya Pinterest untuk karya pengguna LiteBIM. Pengguna mengirim karya dari LiteBIM (tombol
+**🖼 Kirim ke Galeri**), admin memoderasi, lalu karya tampil publik dengan gambar 3D, denah tiap lantai,
+dan empat tampak. Pengunjung bisa mencari, memfilter kategori, menyukai karya, membuka halaman desainer,
+dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
+
+## Cara kerja
+
+1. Di LiteBIM, `galeri-kirim.js` membuat gambar dari model yang terbuka memakai fungsi lembar kerja
+   (3D dari sudut kamera saat ini, denah setiap lantai yang berisi, tampak depan/belakang/kiri/kanan).
+   Model pengguna hanya dibaca, tidak diubah atau disimpan.
+2. LiteBIM membuka `galeri.octonaut.id/kirim` di jendela baru dan menyerahkan gambar lewat `postMessage`.
+   Halaman kirim hanya menerima pesan dari asal yang terdaftar (`GALERI_ASAL_KIRIM`).
+3. Pengguna masuk dengan Google, mengisi judul, kategori, tag, memilih gambar dan sampul, mencentang
+   pernyataan bahwa karya itu miliknya, lalu mengirim. Status awal: **Menunggu moderasi**.
+4. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
+   sudah tayang, atau **Hapus permanen**. Pemilik melihat status dan alasan di `/saya`, dan bisa menghapus
+   karyanya sendiri kapan saja.
+
+Batas: 10 kiriman per pengguna per 24 jam, maksimal 5 yang menunggu moderasi, 16 gambar per karya,
+1,9 MB per gambar. Gambar dicek dari isi berkasnya (JPEG/PNG/WebP saja). Email pengirim tidak pernah
+tampil di galeri; hanya admin yang melihatnya.
+
+## Struktur
+
+| Berkas | Isi |
+|---|---|
+| `index.html`, `karya.html`, `kirim.html`, `saya.html`, `moderasi.html` | halaman (JS di `assets/`) |
+| `functions/api/[[path]].js` | API: daftar, detail, gambar, kirim, suka, hapus, moderasi, login |
+| `functions/_middleware.js` | header keamanan + CSP bernonce |
+| `functions/_lib/` | login Google & cookie sesi (`__Host-galeri`), penyimpanan berkas, skema D1 |
+| `schema.sql` | skema D1 (opsional: API membuat tabel sendiri saat pertama dipakai) |
+
+## Pemasangan di Cloudflare
+
+1. **Workers & Pages → Create → Pages → Connect to Git**, pilih repo ini. Build command kosong,
+   output directory `/`.
+2. **D1 → Create database**, nama `galeri`. Lalu di proyek Pages: **Settings → Bindings → D1 database**,
+   nama variabel `GALERI_DB`, pilih database `galeri`.
+3. **Settings → Variables and Secrets** (Production dan Preview):
+
+| Nama | Jenis | Wajib | Keterangan |
+|---|---|---|---|
+| `SESSION_SECRET` | Secret | Tidak | Kunci cookie sesi. Bila kosong, galeri membuat kunci acak sendiri dan menyimpannya di D1 (tabel `pengaturan`). |
+| `GALERI_ADMINS` | Variable | Ya | Email admin moderasi, dipisah koma. |
+| `GALERI_ASAL_KIRIM` | Variable | Tidak | Bawaan `https://litebim.octonaut.id`. |
+| `GALERI_PUBLIC` | Variable | Tidak | `0` = galeri hanya untuk pengguna yang sudah masuk. Bawaan: publik. |
+| `GOOGLE_CLIENT_ID` | Variable | Tidak | Bawaan: client ID LiteBIM. |
+| `LOGIN_LOG_ENDPOINT` | Variable | Tidak | URL Apps Script pencatat pengunjung. Kosong = tidak dicatat. |
+| `ALLOWED_EMAILS` / `ALLOWED_DOMAINS` | Variable | Tidak | Batasi siapa yang boleh masuk. |
+
+4. **Custom domains → Set up a custom domain**: `galeri.octonaut.id`.
+5. Google Cloud Console → **APIs & Services → Credentials**, buka OAuth client LiteBIM, tambahkan
+   `https://galeri.octonaut.id` (dan alamat `*.pages.dev` bila ingin login di pratinjau) ke
+   **Authorized JavaScript origins**.
+6. Opsional, bila galeri sudah ramai: buat bucket R2 dan pasang binding `GALERI_R2`. Berkas baru lalu
+   disimpan di R2. Pasang R2 sebelum ada karya, karena berkas yang sudah tersimpan di D1 tidak
+   dipindahkan otomatis dan tidak terbaca lagi setelah R2 dipasang.
+
+## Biaya (paket gratis Cloudflare)
+
+- **D1 gratis:** 5 GB per akun (500 MB per database), 5 juta baris dibaca dan 100 ribu baris ditulis per hari.
+  Satu karya rata-rata ±0,35 MB gambar WebP, jadi satu database muat sekitar 1.000 karya.
+- **Pages Functions:** 100 ribu permintaan per hari (kuota Workers gratis). Setiap gambar lewat fungsi,
+  jadi satu halaman galeri berisi 24 kartu ≈ 25 permintaan, atau ±4.000 kunjungan halaman per hari.
+  Gambar yang tayang di-cache di browser dan di edge Cloudflare.
+- **R2** tidak dipakai kecuali binding `GALERI_R2` dipasang. R2 punya kuota gratis 10 GB, tetapi
+  mengaktifkannya meminta kartu pembayaran di akun Cloudflare.
+
+## Uji
+
+```
+npm test
+```
+
+Uji memakai tiruan D1 di atas `node:sqlite` (Node 22.5+).
