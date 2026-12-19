@@ -27,7 +27,7 @@
           h('a', { href: '/karya?id=' + encodeURIComponent(k.id) }, [k.sampul ? h('img', { src: k.sampul.url, alt: '' }) : h('div')]),
           h('div', {}, [
             h('h3', {}, [h('a', { href: '/karya?id=' + encodeURIComponent(k.id), text: k.judul })]),
-            h('div', { class: 'meta' }, [h('span', { class: 'status ' + k.status, text: G.STATUS[k.status] || k.status }), ' · dikirim ' + G.tanggal(k.dibuat), k.status === 'approved' ? ' · ♥ ' + G.angka(k.suka) : '']),
+            h('div', { class: 'meta' }, [h('span', { class: 'status ' + k.status, text: G.STATUS[k.status] || k.status }), ' · dikirim ' + G.tanggal(k.dibuat), k.status === 'approved' ? ' · 👍 ' + G.angka(k.suka) + ' like' : '']),
             k.alasan ? h('p', { class: 'meta', style: 'margin:6px 0 0' }, ['Catatan moderator: ', k.alasan]) : null,
             h('div', { class: 'actions', style: 'margin-top:8px' }, [del]),
           ]),

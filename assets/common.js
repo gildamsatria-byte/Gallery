@@ -131,11 +131,7 @@
     var img = k.sampul
       ? G.h('img', { src: k.sampul.url, alt: k.judul, loading: 'lazy', decoding: 'async', width: k.sampul.w || 400, height: k.sampul.h || 300 })
       : G.h('div', { style: 'aspect-ratio:4/3' });
-    var like = G.h('button', { type: 'button', class: 'like' + (k.disukai ? ' on' : ''), 'aria-pressed': k.disukai ? 'true' : 'false', title: 'Suka' }, ['♥ ', G.angka(k.suka)]);
-    like.addEventListener('click', function (ev) {
-      ev.preventDefault(); ev.stopPropagation();
-      G.toggleLike(k, like, me);
-    });
+    var like = G.likeBtn(k, me);
     return G.h('a', { class: 'pin', href: '/karya?id=' + encodeURIComponent(k.id) }, [
       G.h('div', { class: 'ph' }, [img, like]),
       G.h('div', { class: 'cap' }, [
@@ -145,14 +141,40 @@
     ]);
   };
 
+  // Ikon jempol (SVG statis). Terisi saat karya sudah di-like akun ini.
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function jempol() {
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'jempol');
+    var p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', 'M7 10v11H3V10h4Zm2 11V10.4l4.6-7.1c.4-.6 1.1-.8 1.7-.5 1 .4 1.6 1.5 1.3 2.6L15.7 9H20a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.7 21H9Z');
+    p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-width', '1.8');
+    svg.appendChild(p); return svg;
+  }
+  function likeLabel(k) { return (k.disukai ? 'Batalkan like' : 'Like') + ' · ' + G.angka(k.suka || 0) + ' like'; }
+
+  /** Tombol like jempol + jumlah like. Satu like per akun; klik lagi untuk membatalkan. */
+  G.likeBtn = function (k, me, cls) {
+    var n = G.h('span', { class: 'n', text: G.angka(k.suka || 0) });
+    var btn = G.h('button', { type: 'button', class: 'like' + (cls ? ' ' + cls : '') + (k.disukai ? ' on' : ''), 'aria-pressed': k.disukai ? 'true' : 'false', title: likeLabel(k), 'aria-label': likeLabel(k) }, [jempol(), n]);
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      G.toggleLike(k, btn, me);
+    });
+    return btn;
+  };
+
   G.toggleLike = function (k, btn, me) {
-    if (!me) { alert('Masuk dulu (tombol "Masuk dengan Google" di atas) untuk menyukai karya.'); return; }
+    if (!me) { alert('Masuk dulu (tombol "Masuk dengan Google" di atas) untuk memberi like.'); return; }
     btn.disabled = true;
     G.api('karya/' + encodeURIComponent(k.id) + '/suka', { json: {} }).then(function (j) {
       k.disukai = j.disukai; k.suka = j.suka;
-      btn.className = btn.className.replace(/\s*\bon\b/, '') + (j.disukai ? ' on' : '');
+      btn.classList.toggle('on', !!j.disukai);
       btn.setAttribute('aria-pressed', j.disukai ? 'true' : 'false');
-      btn.lastChild.textContent = G.angka(j.suka);
+      btn.title = likeLabel(k); btn.setAttribute('aria-label', likeLabel(k));
+      var n = btn.querySelector('.n'); if (n) n.textContent = G.angka(j.suka);
+      if (j.disukai) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
     }).catch(function (e) { alert(e.message); }).then(function () { btn.disabled = false; });
   };
 
