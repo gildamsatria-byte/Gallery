@@ -42,7 +42,7 @@ tampil di galeri; hanya admin yang melihatnya.
 
 | Nama | Jenis | Wajib | Keterangan |
 |---|---|---|---|
-| `SESSION_SECRET` | Secret | Ya | Teks acak minimal 32 karakter (berbeda dari LiteBIM). |
+| `SESSION_SECRET` | Secret | Tidak | Kunci cookie sesi. Bila kosong, galeri membuat kunci acak sendiri dan menyimpannya di D1 (tabel `pengaturan`). |
 | `GALERI_ADMINS` | Variable | Ya | Email admin moderasi, dipisah koma. |
 | `GALERI_ASAL_KIRIM` | Variable | Tidak | Bawaan `https://litebim.octonaut.id`. |
 | `GALERI_PUBLIC` | Variable | Tidak | `0` = galeri hanya untuk pengguna yang sudah masuk. Bawaan: publik. |

@@ -5,7 +5,7 @@ import { handle, LIMIT } from '../functions/api/[[path]].js';
 import { guard } from '../functions/_middleware.js';
 import { signSession, COOKIE, DEFAULT_CLIENT_ID, resetJwksCache } from '../functions/_lib/auth.js';
 import { resetRateLimit } from '../functions/_lib/ratelimit.js';
-import { resetSchemaCache } from '../functions/_lib/db.js';
+import { resetSchemaCache, resetSecretCache } from '../functions/_lib/db.js';
 import { sniffImage, imageSize } from '../functions/_lib/store.js';
 import { makeD1 } from './d1shim.mjs';
 
@@ -17,7 +17,7 @@ let env;
 const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEklEQVR4nGP4z8DAwMDAwMAAAA0AAQ9sMS0AAAAASUVORK5CYII=', 'base64'));
 
 test.beforeEach(() => {
-  resetRateLimit(); resetSchemaCache(); resetJwksCache();
+  resetRateLimit(); resetSchemaCache(); resetJwksCache(); resetSecretCache();
   env = { SESSION_SECRET: SECRET, LOGIN_LOG_ENDPOINT: 'off', GALERI_DB: makeD1(), GALERI_ADMINS: 'admin@example.com' };
 });
 
@@ -69,11 +69,26 @@ test('config publik tanpa login', async () => {
   assert.equal(r.json.siap, true);
 });
 
-test('tanpa SESSION_SECRET dan tanpa database: gagal tertutup', async () => {
+test('tanpa database: gagal tertutup', async () => {
+  env.GALERI_DB = undefined;
+  assert.equal((await call('karya')).status, 503);
   env.SESSION_SECRET = '';
   assert.equal((await call('karya')).status, 503);
-  env.SESSION_SECRET = SECRET; env.GALERI_DB = undefined;
-  assert.equal((await call('karya')).status, 503);
+});
+
+test('tanpa SESSION_SECRET: kunci acak dibuat sekali di D1 dan sesi tetap sah', async () => {
+  env.SESSION_SECRET = '';
+  assert.equal((await call('karya')).status, 200);
+  const k = env.GALERI_DB.raw.prepare("SELECT v FROM pengaturan WHERE k = 'session_secret'").get().v;
+  assert.equal(k.length, 64);
+  const c = COOKIE + '=' + encodeURIComponent(await signSession({ email: 'budi@example.com', name: 'Budi' }, { SESSION_SECRET: k }, NOW));
+  const me = await call('me', { cookie: c });
+  assert.equal(me.status, 200);
+  assert.equal(me.json.email, 'budi@example.com');
+  // cookie yang ditandatangani kunci lain ditolak
+  assert.equal((await call('me', { cookie: COOKIE + '=' + encodeURIComponent(await signSession({ email: 'budi@example.com' }, { SESSION_SECRET: SECRET }, NOW)) })).status, 401);
+  resetSecretCache();
+  assert.equal((await call('me', { cookie: c })).status, 200); // kunci yang sama dibaca ulang dari D1
 });
 
 test('kirim butuh login dan CSRF', async () => {

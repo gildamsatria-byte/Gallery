@@ -45,6 +45,10 @@ export const SCHEMA = [
     dibuat INTEGER NOT NULL,
     PRIMARY KEY (karya_id, email)
   )`,
+  `CREATE TABLE IF NOT EXISTS pengaturan (
+    k TEXT PRIMARY KEY,
+    v TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS berkas (
     key TEXT PRIMARY KEY,
     type TEXT NOT NULL,
@@ -60,4 +64,22 @@ export async function ensureSchema(db) {
   if (ready.has(db)) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   ready.add(db);
+}
+
+/**
+ * Kunci penanda tangan cookie sesi. Bila SESSION_SECRET diisi di Cloudflare, itu yang dipakai.
+ * Bila tidak, galeri membuat kunci acak sekali dan menyimpannya di D1 (tabel pengaturan), sehingga
+ * tidak ada orang yang perlu mengetik atau menyalin rahasia. Menghapus baris itu mengeluarkan semua sesi.
+ */
+let cachedSecret = null;
+export function resetSecretCache() { cachedSecret = null; }
+export async function sessionSecret(db) {
+  if (cachedSecret) return cachedSecret;
+  const a = new Uint8Array(32);
+  crypto.getRandomValues(a);
+  const fresh = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+  await db.prepare("INSERT OR IGNORE INTO pengaturan (k, v) VALUES ('session_secret', ?)").bind(fresh).run();
+  const r = await db.prepare("SELECT v FROM pengaturan WHERE k = 'session_secret'").first();
+  cachedSecret = r && r.v;
+  return cachedSecret;
 }

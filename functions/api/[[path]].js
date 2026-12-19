@@ -20,7 +20,7 @@
 import { readSession, signSession, sessionCookie, verifyGoogleIdToken, isAllowed, secretReady, DEFAULT_CLIENT_ID } from '../_lib/auth.js';
 import { allow } from '../_lib/ratelimit.js';
 import { securityHeaders } from '../_lib/headers.js';
-import { ensureSchema } from '../_lib/db.js';
+import { ensureSchema, sessionSecret } from '../_lib/db.js';
 import { makeStore, sniffImage, imageSize, MAX_BLOB } from '../_lib/store.js';
 
 export const CSRF_VALUE = 'galeri';
@@ -96,6 +96,11 @@ function karyaPublik(r, { gambar, me, liked } = {}) {
 }
 
 export async function handle(request, env, { fetchImpl = fetch, waitUntil = () => {}, now } = {}) {
+  if (!secretReady(env) && env && env.GALERI_DB) {
+    // Tanpa SESSION_SECRET: pakai kunci acak yang dibuat sekali dan disimpan di D1.
+    await ensureSchema(env.GALERI_DB);
+    env = { ...env, SESSION_SECRET: await sessionSecret(env.GALERI_DB) };
+  }
   const url = new URL(request.url);
   const parts = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '').split('/').filter(Boolean);
   const method = request.method.toUpperCase();
@@ -132,7 +137,7 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
     });
   }
 
-  if (!secretReady(env)) return fail(503, 'Galeri belum dikonfigurasi (SESSION_SECRET).');
+  if (!secretReady(env)) return fail(503, 'Galeri belum dikonfigurasi (database GALERI_DB).');
 
   const readJson = async () => {
     const text = await request.text();
