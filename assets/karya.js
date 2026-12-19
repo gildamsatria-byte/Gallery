@@ -1,4 +1,4 @@
-/* Halaman detail karya: penampil 3D / denah tiap lantai / tampak, info, suka, unduh model. */
+/* Halaman detail karya: penampil 3D / denah tiap lantai / tampak, info, like jempol, unduh model. */
 (function () {
   'use strict';
   var h = G.h, main = document.getElementById('main');
@@ -39,8 +39,7 @@
       if (e.key === 'ArrowLeft' && cur > 0) pick(cur - 1);
     });
 
-    var like = h('button', { type: 'button', class: 'like' + (k.disukai ? ' on' : ''), style: 'box-shadow:none;border:1px solid var(--rule)' }, ['♥ ', G.angka(k.suka)]);
-    like.addEventListener('click', function () { G.toggleLike(k, like, me); });
+    var like = G.likeBtn(k, me, 'besar');
     var share = h('button', { type: 'button', class: 'btn sm', text: 'Salin tautan', onclick: function () {
       var u = location.origin + '/karya?id=' + encodeURIComponent(k.id);
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { share.textContent = 'Tautan disalin'; }).catch(function () { prompt('Salin tautan ini:', u); });

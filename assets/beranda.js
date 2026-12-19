@@ -19,7 +19,7 @@
   var chips = h('div', { class: 'filters', role: 'list' }, [h('a', { class: 'chip' + (kat ? '' : ' on'), href: link({ kategori: '' }), role: 'listitem', text: 'Semua' })]
     .concat(Object.keys(G.KATEGORI).map(function (k) { return h('a', { class: 'chip' + (kat === k ? ' on' : ''), href: link({ kategori: k }), role: 'listitem', text: G.KATEGORI[k] }); })));
   var sort = h('select', { 'aria-label': 'Urutkan', onchange: function () { location.href = link({ urut: sort.value === 'populer' ? 'populer' : '' }); } }, [
-    h('option', { value: 'terbaru', text: 'Terbaru' }), h('option', { value: 'populer', text: 'Paling disukai' }),
+    h('option', { value: 'terbaru', text: 'Terbaru' }), h('option', { value: 'populer', text: 'Paling banyak like' }),
   ]);
   sort.value = urut;
   var info = h('span');
