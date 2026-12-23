@@ -150,3 +150,10 @@ test('ringkasan dan JSON-LD aman', () => {
   assert.ok(ringkasKarya({ judul: 'X', kategori: 'rumah', deskripsi: 'kata '.repeat(100) }).length <= 158);
   assert.equal(ldJson({ a: '</script>' }), '{"a":"\\u003c/script\\u003e"}');
 });
+
+test('aset diberi versi dan selalu dicek ulang', async () => {
+  assert.match(INDEX, /\/assets\/beranda\.js\?v=\d+"/);
+  assert.match(KARYA, /\/assets\/galeri\.css\?v=\d+"/);
+  const r = await guard(new Request('https://galeri.test/assets/beranda.js?v=2'), env, async () => new Response('x', { headers: { 'content-type': 'text/javascript' } }));
+  assert.equal(r.headers.get('cache-control'), 'no-cache');
+});
