@@ -1,5 +1,8 @@
 User-agent: *
+Allow: /api/karya/*/gambar/
 Disallow: /api/
 Disallow: /kirim
 Disallow: /saya
 Disallow: /moderasi
+
+Sitemap: https://galeri.octonaut.id/sitemap.xml

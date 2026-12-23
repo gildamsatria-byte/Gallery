@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var h = G.h, main = document.getElementById('main');
+  // Daftar karya dari server (untuk mesin pencari) diganti daftar interaktif. Pengantar (.intro) tetap.
+  Array.prototype.forEach.call(main.querySelectorAll('.ssr'), function (el) { el.remove(); });
   var q = G.param('q') || '', kat = G.param('kategori') || '', urut = G.param('urut') === 'populer' ? 'populer' : 'terbaru', penulis = G.param('penulis') || '';
   var hal = 0, me = null;
 
