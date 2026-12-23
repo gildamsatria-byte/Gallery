@@ -129,7 +129,7 @@
   /** Kartu karya bergaya pin. */
   G.pin = function (k, me) {
     var img = k.sampul
-      ? G.h('img', { src: k.sampul.url, alt: k.judul, loading: 'lazy', decoding: 'async', width: k.sampul.w || 400, height: k.sampul.h || 300 })
+      ? G.h('img', { src: k.sampul.url, alt: (k.sampul.jenis === '3d' ? 'Model 3D ' : '') + k.judul, loading: 'lazy', decoding: 'async', width: k.sampul.w || 400, height: k.sampul.h || 300 })
       : G.h('div', { style: 'aspect-ratio:4/3' });
     var like = G.likeBtn(k, me);
     return G.h('a', { class: 'pin', href: '/karya?id=' + encodeURIComponent(k.id) }, [
