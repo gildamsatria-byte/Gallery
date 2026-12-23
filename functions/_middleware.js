@@ -27,7 +27,10 @@ export async function guard(request, env, next) {
   let res = await next();
   const html = (res.headers.get('content-type') || '').toLowerCase().startsWith('text/html');
   if (html && res.ok) res = await withSeo(res, url, env);
-  return withHeaders(html ? addNonce(res, nonce) : res, html ? { ...sec, 'cache-control': 'no-cache' } : sec);
+  // Aset (JS/CSS) selalu dicek ulang ke server (murah lewat ETag), supaya browser tidak memakai versi lama
+  // yang tidak cocok dengan HTML baru.
+  const extra = html || url.pathname.startsWith('/assets/') ? { ...sec, 'cache-control': 'no-cache' } : sec;
+  return withHeaders(html ? addNonce(res, nonce) : res, extra);
 }
 
 // Judul, deskripsi, canonical, Open Graph, JSON-LD, dan isi awal <main> untuk mesin pencari.
