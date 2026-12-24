@@ -2,7 +2,8 @@
  *
  * Alur:
  *  1. Halaman ini memberi tahu jendela pembuka (LiteBIM) bahwa ia siap: postMessage {type:'galeri-siap'}.
- *  2. LiteBIM membalas {type:'litebim-karya', gambar:[{jenis,label,blob}], model, nama, lantai, luas}.
+ *  2. LiteBIM membalas {type:'litebim-karya', gambar:[{jenis,label,blob}], model, model3d, nama, lantai, luas}.
+ *     model3d = jaring 3D ringkas (gzip "LBM3") untuk penampil 3D interaktif di halaman karya.
  *     Pesan HANYA diterima dari asal yang terdaftar (config.asalKirim, bawaan https://litebim.octonaut.id).
  *  3. Pengguna masuk (bila belum), mengisi judul dan keterangan, memilih gambar, lalu mengirim.
  *     Karya berstatus "Menunggu moderasi" dan baru tampil publik setelah disetujui admin.
@@ -81,6 +82,8 @@
     var nama = h('input', { type: 'text', id: 'nama', maxlength: 60 });
     var modelOk = data.model instanceof Blob && data.model.size <= cfg.batasModel;
     var unduh = h('input', { type: 'checkbox', id: 'unduh', disabled: !modelOk });
+    var m3Ok = data.model3d instanceof Blob && data.model3d.size > 0 && data.model3d.size <= cfg.batasGambar;
+    var nav3d = h('input', { type: 'checkbox', id: 'nav3d', checked: m3Ok, disabled: !m3Ok });
     var setuju = h('input', { type: 'checkbox', id: 'setuju' });
     var err = h('div', { class: 'err', role: 'alert' });
     var send = h('button', { class: 'btn primary', type: 'submit', text: 'Kirim untuk ditinjau' });
@@ -113,6 +116,8 @@
         h('div', { class: 'field' }, [h('label', { for: 'nama', text: 'Nama yang ditampilkan' }), nama]),
         h('label', { class: 'check' }, [unduh, h('span', {}, ['Izinkan pengguna lain yang sudah masuk mengunduh model LiteBIM ini.',
           modelOk ? '' : h('small', { class: 'muted', style: 'display:block', text: data.model ? 'Model terlalu besar untuk diunggah, jadi hanya gambar yang dikirim.' : 'Model tidak ikut dikirim dari LiteBIM.' })])]),
+        h('label', { class: 'check' }, [nav3d, h('span', {}, ['Tampilkan model 3D interaktif (pengunjung bisa memutar, berjalan di dalam, dan memotong model).',
+          m3Ok ? '' : h('small', { class: 'muted', style: 'display:block', text: data.model3d ? 'Model 3D terlalu besar untuk ditampilkan interaktif.' : 'Model 3D tidak ikut dikirim dari LiteBIM. Perbarui LiteBIM lalu kirim ulang.' })])]),
         h('label', { class: 'check' }, [setuju, h('span', { text: 'Karya ini buatan saya sendiri, dan saya setuju karya ini ditampilkan publik di Galeri Desain Octopus setelah disetujui moderator.' })]),
         loginArea,
         h('div', { style: 'height:12px' }),
@@ -139,6 +144,7 @@
       fd.set('meta', JSON.stringify(meta));
       pilih.forEach(function (g, i) { fd.set('g' + i, g.blob, 'g' + i); });
       if (meta.boleh_unduh) fd.set('model', data.model, 'model.litebim.gz');
+      if (m3Ok && nav3d.checked) fd.set('model3d', data.model3d, 'model3d.lbm3.gz');
       send.disabled = true; send.textContent = 'Mengirim…';
       G.api('kirim', { form: fd }).then(function (j) {
         try { opener && opener.postMessage({ type: 'galeri-terkirim', id: j.id }, asalData); } catch (e) {}

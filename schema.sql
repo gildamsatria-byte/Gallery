@@ -56,3 +56,10 @@ CREATE TABLE IF NOT EXISTS berkas (
   size INTEGER NOT NULL,
   data BLOB NOT NULL
   );
+
+-- Jaring 3D ringkas untuk penampil 3D interaktif (opsional per karya)
+CREATE TABLE IF NOT EXISTS model3d (
+  karya_id TEXT PRIMARY KEY,
+  kunci TEXT NOT NULL,
+  ukuran INTEGER NOT NULL DEFAULT 0
+  );

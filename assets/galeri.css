@@ -164,3 +164,33 @@ article.page figure img{border-radius:12px;background:#fff}
 article.page .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 16px}
 article.page .facts dt{font-size:12px;color:var(--muted)}
 article.page .facts dd{margin:0;font-weight:600}
+
+/* penampil 3D interaktif (karya dari LiteBIM yang menyertakan jaring 3D) */
+.stage{position:relative}
+.stage.is3d{cursor:default;display:block;padding:0}
+.go3d{position:absolute;right:12px;bottom:12px;z-index:2;box-shadow:var(--shadow)}
+.thumb3d{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font:700 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.04em;color:var(--accent);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 8%,#fff) 0 8px,#fff 8px 16px)}
+.nav3dbox{position:relative;width:100%;height:min(72vh,720px);min-height:360px;background:#e9eef4;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.nav3dbox:fullscreen{height:100vh;min-height:0}
+.n3-canvas{display:block;width:100%;height:100%;outline:none}
+.n3-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#4A5261;font-size:14px;padding:16px;text-align:center}
+.n3-msg.err{color:#A8352A}
+.n3-bar{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.n3-bar>*{pointer-events:auto}
+.n3-seg{display:flex;background:rgba(255,255,255,.92);border:1px solid #DEE2E7;border-radius:999px;padding:2px;box-shadow:0 1px 3px rgba(20,25,34,.12)}
+.n3-b{border:0;background:transparent;color:#141922;border-radius:999px;padding:6px 12px;font-size:13px;line-height:1.2;min-height:32px}
+.n3-b:hover{background:#EEF2F7}
+.n3-b.on{background:#1F5FD1;color:#fff}
+.n3-bar>.n3-b{background:rgba(255,255,255,.92);border:1px solid #DEE2E7;box-shadow:0 1px 3px rgba(20,25,34,.12);min-width:34px}
+.n3-sel{border:1px solid #DEE2E7;background:rgba(255,255,255,.95);color:#141922;border-radius:999px;padding:6px 10px;font-size:13px;min-height:34px}
+.n3-cut{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border:1px solid #DEE2E7;border-radius:999px;padding:4px 12px;font-size:13px;color:#141922;box-shadow:0 1px 3px rgba(20,25,34,.12)}
+.n3-cut input{width:110px;accent-color:#1F5FD1}
+.n3-hint{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);background:rgba(20,25,34,.66);color:#fff;font-size:12px;padding:5px 10px;border-radius:999px;pointer-events:none}
+.n3-pad{position:absolute;right:12px;bottom:44px;display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px}
+.nav3dbox.walk .n3-pad{display:grid}
+@media (hover:hover) and (pointer:fine){.nav3dbox.walk .n3-pad{display:none}}
+.n3-p{border:1px solid #DEE2E7;background:rgba(255,255,255,.92);border-radius:12px;font-size:18px;color:#141922;touch-action:none}
+.n3-up{grid-column:2;grid-row:1}.n3-left{grid-column:1;grid-row:2}.n3-down{grid-column:2;grid-row:2}.n3-right{grid-column:3;grid-row:2}
+@media (max-width:640px){.n3-views{display:none}.n3-cut input{width:80px}.nav3dbox{height:62vh}}
+@media (prefers-color-scheme:dark){.nav3dbox{background:#1b2330}}
+

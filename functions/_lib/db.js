@@ -45,6 +45,11 @@ export const SCHEMA = [
     dibuat INTEGER NOT NULL,
     PRIMARY KEY (karya_id, email)
   )`,
+  `CREATE TABLE IF NOT EXISTS model3d (
+    karya_id TEXT PRIMARY KEY,
+    kunci TEXT NOT NULL,
+    ukuran INTEGER NOT NULL DEFAULT 0
+  )`,
   `CREATE TABLE IF NOT EXISTS pengaturan (
     k TEXT PRIMARY KEY,
     v TEXT NOT NULL

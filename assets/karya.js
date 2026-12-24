@@ -12,14 +12,34 @@
     function alt(g) { var l = g.jenis === '3d' ? 'Model 3D' : (g.label || G.JENIS[g.jenis] || ''); return (l ? l + ' ' : '') + k.judul; }
     var gambar = k.gambar || [];
     var groups = ['3d', 'denah', 'tampak', 'potongan'].filter(function (j) { return gambar.some(function (g) { return g.jenis === j; }); });
-    var cur = 0;
+    var cur = 0, in3d = false, nav = null;
     var stageImg = h('img', { alt: '' });
-    var stage = h('div', { class: 'stage', title: 'Klik untuk memperbesar', onclick: function () { var g = gambar[cur]; if (g) G.lightbox(g.url, g.label); } }, [stageImg]);
+    // penampil 3D interaktif (hanya bila LiteBIM mengirim jaring 3D-nya)
+    var box3d = k.model3d ? h('div', { class: 'nav3dbox', hidden: true }) : null;
+    var stage = h('div', { class: 'stage', title: 'Klik untuk memperbesar', onclick: function () { if (in3d) return; var g = gambar[cur]; if (g) G.lightbox(g.url, g.label); } }, box3d ? [stageImg, box3d] : [stageImg]);
+    var go3d = null;
+    function open3d() {
+      in3d = true;
+      stage.classList.add('is3d'); stage.removeAttribute('title');
+      stageImg.hidden = true; box3d.hidden = false;
+      if (go3d) go3d.hidden = true;
+      cap.textContent = '3D interaktif: jelajahi model dengan bebas';
+      tabs.querySelectorAll('button').forEach(function (b) { var on = b.dataset.j === 'nav3d'; b.className = 'btn sm' + (on ? ' on' : ''); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      thumbs.querySelectorAll('button').forEach(function (b) { b.className = b.dataset.i === 'nav3d' ? 'on' : ''; });
+      if (!nav) nav = Nav3D.mount(box3d, k.model3d); else nav.resume();
+    }
+    function close3d() {
+      if (!in3d) return;
+      in3d = false; stage.classList.remove('is3d'); stage.title = 'Klik untuk memperbesar';
+      stageImg.hidden = false; box3d.hidden = true; if (go3d) go3d.hidden = false;
+      if (nav) nav.pause();
+    }
     var cap = h('div', { class: 'stagecap' });
     var tabs = h('div', { class: 'tabs', role: 'tablist' });
     var thumbs = h('div', { class: 'thumbs' });
 
     function pick(i) {
+      if (box3d) close3d();
       cur = i;
       var g = gambar[i];
       stageImg.src = g.url;
@@ -27,7 +47,13 @@
       if (g.w && g.h) { stageImg.width = g.w; stageImg.height = g.h; }
       cap.textContent = g.label || G.JENIS[g.jenis];
       tabs.querySelectorAll('button').forEach(function (b) { var on = b.dataset.j === g.jenis; b.className = 'btn sm' + (on ? ' on' : ''); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-      thumbs.querySelectorAll('button').forEach(function (b) { b.className = +b.dataset.i === i ? 'on' : ''; });
+      thumbs.querySelectorAll('button').forEach(function (b) { b.className = b.dataset.i === String(i) ? 'on' : ''; });
+    }
+    if (box3d) {
+      tabs.appendChild(h('button', { type: 'button', role: 'tab', class: 'btn sm', 'data-j': 'nav3d', onclick: open3d }, ['3D interaktif']));
+      thumbs.appendChild(h('button', { type: 'button', 'data-i': 'nav3d', class: '', title: '3D interaktif', onclick: open3d }, [h('span', { class: 'thumb3d', text: '3D' })]));
+      go3d = h('button', { type: 'button', class: 'btn primary go3d', text: 'Jelajahi 3D', onclick: function (e) { e.stopPropagation(); open3d(); } });
+      stage.appendChild(go3d);
     }
     groups.forEach(function (j) {
       var n = gambar.filter(function (g) { return g.jenis === j; }).length;
@@ -37,7 +63,7 @@
       thumbs.appendChild(h('button', { type: 'button', 'data-i': i, title: g.label || G.JENIS[g.jenis], onclick: function () { pick(i); } }, [h('img', { src: g.url, alt: alt(g), loading: 'lazy' })]));
     });
     document.addEventListener('keydown', function (e) {
-      if (document.querySelector('.lightbox') || /input|textarea/i.test((e.target && e.target.tagName) || '')) return;
+      if (in3d || document.querySelector('.lightbox') || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
       if (e.key === 'ArrowRight' && cur < gambar.length - 1) pick(cur + 1);
       if (e.key === 'ArrowLeft' && cur > 0) pick(cur - 1);
     });
