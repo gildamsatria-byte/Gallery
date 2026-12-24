@@ -14,7 +14,11 @@ dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
    Halaman kirim hanya menerima pesan dari asal yang terdaftar (`GALERI_ASAL_KIRIM`).
 3. Pengguna masuk dengan Google, mengisi judul, kategori, tag, memilih gambar dan sampul, mencentang
    pernyataan bahwa karya itu miliknya, lalu mengirim. Status awal: **Menunggu moderasi**.
-4. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
+4. Bila LiteBIM menyertakan jaring 3D ringkas (`model3d`, gzip "LBM3", ±20–500 KB), halaman karya punya tab
+   **3D interaktif**: orbit (putar/geser/zoom), mode **Jalan** (W A S D atau tombol arah di layar sentuh, pilih
+   lantai), tampilan Perspektif/Atas/Depan/Samping, penggeser **Potong** untuk melihat isi tiap lantai, dan layar
+   penuh. Penampil memakai three.js r128 (`assets/three.min.js`, MIT) yang baru dimuat saat tab dibuka.
+5. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
    sudah tayang, atau **Hapus permanen**. Pemilik melihat status dan alasan di `/saya`, dan bisa menghapus
    karyanya sendiri kapan saja.
 

@@ -6,6 +6,7 @@
 //   GET  /api/karya/:id              detail karya (yang belum disetujui hanya untuk pemilik dan admin)
 //   GET  /api/karya/:id/gambar/:n    berkas gambar
 //   GET  /api/karya/:id/model        berkas .litebim (hanya bila pemilik mengizinkan unduh)
+//   GET  /api/karya/:id/model3d      jaring 3D ringkas (gzip) untuk penampil 3D interaktif
 // Perlu login:
 //   GET  /api/me                     siapa yang masuk (+ apakah admin)
 //   POST /api/login | /api/logout
@@ -70,7 +71,7 @@ async function authorId(email, env) {
 
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
 
-function karyaPublik(r, { gambar, me, liked } = {}) {
+function karyaPublik(r, { gambar, me, liked, model3d } = {}) {
   const o = {
     id: r.id,
     judul: r.judul,
@@ -92,6 +93,7 @@ function karyaPublik(r, { gambar, me, liked } = {}) {
     o.milik = me.email === r.author_email;
   }
   if (liked !== undefined) o.disukai = !!liked;
+  if (model3d) o.model3d = '/api/karya/' + r.id + '/model3d';
   return o;
 }
 
@@ -285,6 +287,15 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       if (!(b[0] === 0x1f && b[1] === 0x8b)) return fail(400, 'Berkas model tidak valid.');
       model = b;
     }
+    // Jaring 3D ringkas dari LiteBIM (gzip berisi "LBM3"): untuk penampil 3D interaktif. Opsional.
+    let mesh = null;
+    const m3 = form.get('model3d');
+    if (m3 && typeof m3 !== 'string') {
+      const b = new Uint8Array(await m3.arrayBuffer());
+      if (b.byteLength > MAX_BLOB) return fail(413, 'Model 3D interaktif terlalu besar (maks. 1,9 MB terkompresi). Kirim tanpa 3D interaktif.');
+      if (!(b[0] === 0x1f && b[1] === 0x8b)) return fail(400, 'Berkas model 3D interaktif tidak valid.');
+      mesh = b;
+    }
     const pilih = Number.isInteger(meta.sampul) && meta.sampul >= 0 && meta.sampul < files.length ? meta.sampul : -1;
     const sampulIdx = pilih >= 0 ? pilih : Math.max(0, files.findIndex((f) => f.jenis === '3d'));
 
@@ -292,12 +303,14 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
     try {
       for (const f of files) { await store.put(f.kunci, f.bytes, f.tipe); written.push(f.kunci); }
       if (model) { await store.put('k/' + id + '/model', model, 'application/gzip'); written.push('k/' + id + '/model'); }
+      if (mesh) { await store.put('k/' + id + '/model3d', mesh, 'application/gzip'); written.push('k/' + id + '/model3d'); }
       const aid = await authorId(me.email, env);
       await db.batch([
         db.prepare(`INSERT INTO karya (id, author_email, author_id, author_name, judul, deskripsi, kategori, tags, lantai, luas, status, boleh_unduh, ada_model, sampul, dibuat)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`)
           .bind(id, me.email, aid, clean(meta.nama_tampil || me.name || me.email.split('@')[0], 60), judul, deskripsi, kategori, tags.join(','), lantai, luas, boleh ? 1 : 0, model ? 1 : 0, sampulIdx, t),
         ...files.map((f) => db.prepare('INSERT INTO gambar (karya_id, idx, jenis, label, kunci, tipe, w, h) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, f.idx, f.jenis, f.label, f.kunci, f.tipe, f.w, f.h)),
+        ...(mesh ? [db.prepare('INSERT INTO model3d (karya_id, kunci, ukuran) VALUES (?, ?, ?)').bind(id, 'k/' + id + '/model3d', mesh.byteLength)] : []),
       ]);
     } catch (e) {
       try { await store.del(written); } catch (e2) { /* abaikan */ }
@@ -361,7 +374,8 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       const gs = (await db.prepare('SELECT * FROM gambar WHERE karya_id = ? ORDER BY idx').bind(id).all()).results || [];
       let liked;
       if (me) liked = !!(await db.prepare('SELECT 1 AS x FROM suka WHERE karya_id = ? AND email = ?').bind(id, me.email).first());
-      return ok({ karya: karyaPublik(k, { gambar: gs, me, liked }) });
+      const m3d = await db.prepare('SELECT 1 AS x FROM model3d WHERE karya_id = ?').bind(id).first();
+      return ok({ karya: karyaPublik(k, { gambar: gs, me, liked, model3d: !!m3d }) });
     }
 
     if (parts[2] === 'gambar' && parts.length === 4 && method !== 'POST') {
@@ -382,6 +396,31 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
           'content-type': g.tipe,
           'cache-control': pub ? 'public, max-age=3600' : 'private, no-store',
           'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+          ...securityHeaders({ csp: false, env }),
+        },
+      });
+      if (cache && method !== 'HEAD') waitUntil(cache.put(new Request(url.origin + url.pathname), res.clone()));
+      return res;
+    }
+
+    if (parts[2] === 'model3d' && parts.length === 3 && method !== 'POST') {
+      const row = await db.prepare('SELECT kunci FROM model3d WHERE karya_id = ?').bind(id).first();
+      if (!row) return fail(404, 'Model 3D tidak tersedia.');
+      const pub = k.status === 'approved' && isPublic(env);
+      const cache = pub && typeof caches !== 'undefined' ? caches.default : null;
+      if (cache) {
+        const hit = await cache.match(new Request(url.origin + url.pathname));
+        if (hit) return hit;
+      }
+      const f = await store.get(row.kunci);
+      if (!f) return fail(404, 'Model 3D tidak ditemukan.');
+      // Dikirim apa adanya (gzip mentah, tanpa content-encoding); penampil membuka gzip-nya sendiri.
+      const res = new Response(method === 'HEAD' ? null : f.bytes, {
+        status: 200,
+        headers: {
+          'content-type': 'application/octet-stream',
+          'cache-control': pub ? 'public, max-age=3600' : 'private, no-store',
+          'content-security-policy': "default-src 'none'",
           ...securityHeaders({ csp: false, env }),
         },
       });
@@ -435,8 +474,9 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
         db.prepare('DELETE FROM karya WHERE id = ?').bind(id),
         db.prepare('DELETE FROM gambar WHERE karya_id = ?').bind(id),
         db.prepare('DELETE FROM suka WHERE karya_id = ?').bind(id),
+        db.prepare('DELETE FROM model3d WHERE karya_id = ?').bind(id),
       ]);
-      try { await store.del([...gs.map((g) => g.kunci), 'k/' + id + '/model']); } catch (e) { /* berkas yatim tidak terlihat publik */ }
+      try { await store.del([...gs.map((g) => g.kunci), 'k/' + id + '/model', 'k/' + id + '/model3d']); } catch (e) { /* berkas yatim tidak terlihat publik */ }
       return ok({ ok: true });
     }
   }
@@ -449,5 +489,6 @@ async function purgeCache(origin, id, db) {
   try {
     const gs = (await db.prepare('SELECT idx FROM gambar WHERE karya_id = ?').bind(id).all()).results || [];
     await Promise.all(gs.map((g) => caches.default.delete(new Request(origin + '/api/karya/' + id + '/gambar/' + g.idx))));
+    await caches.default.delete(new Request(origin + '/api/karya/' + id + '/model3d'));
   } catch (e) { /* abaikan */ }
 }

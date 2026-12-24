@@ -38,7 +38,7 @@ async function call(path, { method, json, form, cookie, csrf = true, origin } = 
   return { status: res.status, json: data, headers: res.headers };
 }
 
-function kiriman(over = {}, { gambar = 3, model } = {}) {
+function kiriman(over = {}, { gambar = 3, model, model3d } = {}) {
   const meta = {
     judul: 'Rumah Tropis 2 Lantai', deskripsi: 'Rumah dengan teras lebar.', kategori: 'rumah', tags: ['Tropis', 'rumah minimalis'],
     lantai: 2, luas: 120.55, setuju: true, boleh_unduh: !!model,
@@ -49,6 +49,7 @@ function kiriman(over = {}, { gambar = 3, model } = {}) {
   f.set('meta', JSON.stringify(meta));
   for (let i = 0; i < meta.gambar.length; i++) f.set('g' + i, new Blob([PNG], { type: 'image/png' }), 'g' + i + '.png');
   if (model) f.set('model', new Blob([model]), 'model.gz');
+  if (model3d) f.set('model3d', new Blob([model3d]), 'model3d.gz');
   return f;
 }
 
@@ -277,4 +278,29 @@ test('pengenal jenis dan ukuran gambar', () => {
   assert.equal(sniffImage(PNG), 'image/png');
   assert.deepEqual(imageSize(PNG, 'image/png'), { w: 3, h: 2 });
   assert.equal(sniffImage(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg">')), null);
+});
+
+test('model 3D interaktif: disimpan, tampil di detail, disajikan, dan ikut terhapus', async () => {
+  const gz = Uint8Array.from([0x1f, 0x8b, 8, 0, 1, 2, 3, 4]);
+  const c = await cookieFor('budi@example.com', 'Budi');
+  // berkas bukan gzip ditolak
+  assert.equal((await call('kirim', { form: kiriman({}, { model3d: Uint8Array.from([1, 2, 3]) }), cookie: c })).status, 400);
+  const r = await call('kirim', { form: kiriman({}, { model3d: gz }), cookie: c });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const id = r.json.id;
+  // belum disetujui: publik tidak bisa mengambil
+  assert.equal((await call('karya/' + id + '/model3d')).status, 404);
+  await call('moderasi/' + id, { json: { aksi: 'setujui' }, cookie: await cookieFor('admin@example.com') });
+  const d = await call('karya/' + id);
+  assert.equal(d.json.karya.model3d, '/api/karya/' + id + '/model3d');
+  const m = await call('karya/' + id + '/model3d');
+  assert.equal(m.status, 200);
+  assert.deepEqual(Array.from(m.json), Array.from(gz));
+  // karya tanpa model 3D: tidak ada tautan
+  const id2 = await kirimDanSetujui('ani@example.com');
+  assert.equal((await call('karya/' + id2)).json.karya.model3d, undefined);
+  assert.equal((await call('karya/' + id2 + '/model3d')).status, 404);
+  // hapus
+  assert.equal((await call('karya/' + id + '/hapus', { json: {}, cookie: c })).status, 200);
+  assert.equal((await call('karya/' + id + '/model3d')).status, 404);
 });
