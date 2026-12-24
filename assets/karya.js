@@ -62,7 +62,7 @@
         h('div', {}, [h('small', { text: 'Kategori' }), G.KATEGORI[k.kategori] || '-']),
         h('div', {}, [h('small', { text: 'Jumlah lantai' }), k.lantai ? String(k.lantai) : '-']),
         h('div', {}, [h('small', { text: 'Luas ruang' }), k.luas ? G.angka(k.luas) + ' m²' : '-']),
-        h('div', {}, [h('small', { text: 'Tayang' }), k.tayang ? G.tanggal(k.tayang) : '-']),
+        h('div', {}, [h('small', { text: 'Diposting' }), k.tayang ? G.waktu(k.tayang) : '-']),
       ]),
       k.deskripsi ? h('p', { class: 'desc', text: k.deskripsi }) : null,
       k.tags.length ? h('div', { class: 'tags' }, k.tags.map(function (t) { return h('a', { href: '/?q=' + encodeURIComponent(t), text: '#' + t }); })) : null,

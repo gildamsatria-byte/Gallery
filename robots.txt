@@ -1,4 +1,32 @@
+# Galeri Desain Octopus: semua karya publik boleh diindeks dan dikutip oleh mesin pencari dan asisten AI.
+# Ringkasan untuk AI: https://galeri.octonaut.id/llms.txt
+
 User-agent: *
+Allow: /api/karya/*/gambar/
+Disallow: /api/
+Disallow: /kirim
+Disallow: /saya
+Disallow: /moderasi
+
+# Mesin pencari dan asisten AI disebut satu per satu supaya jelas diizinkan (aturannya sama dengan di atas).
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Meta-ExternalAgent
+User-agent: Amazonbot
+User-agent: CCBot
 Allow: /api/karya/*/gambar/
 Disallow: /api/
 Disallow: /kirim

@@ -79,6 +79,13 @@ tampil di galeri; hanya admin yang melihatnya.
 - `/sitemap.xml` dibuat otomatis (beranda, kategori berisi, semua karya tayang beserta gambarnya).
   `robots.txt` mengizinkan `/api/karya/*/gambar/` supaya gambar bisa diindeks.
 - Bila D1 gagal dibaca, halaman statis tetap dikirim dengan teks SEO bawaan.
+- Tanggal posting (waktu karya disetujui tayang) tampil di kartu dan halaman karya sebagai `<time datetime>`,
+  dan masuk ke JSON-LD (`datePublished`) serta `article:published_time`.
+- Beranda memuat bagian **Tanya jawab** (teks biasa + `FAQPage` JSON-LD dari `FAQ` di `seo.js`; isinya harus sama).
+- `/llms.txt` dibuat otomatis untuk asisten AI: ringkasan galeri, halaman utama, 200 karya tayang terbaru, tanya jawab.
+- `robots.txt` menyebut crawler mesin pencari dan AI (GPTBot, OAI-SearchBot, Google-Extended, ClaudeBot,
+  PerplexityBot, dll.) dengan aturan yang sama. Pastikan juga **Cloudflare → Security → Bots / AI Crawl Control**
+  tidak memblokir crawler AI, karena pengaturan itu berlaku sebelum robots.txt dibaca.
 
 ## Uji
 

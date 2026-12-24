@@ -46,7 +46,9 @@
 
   G.param = function (k) { return new URLSearchParams(location.search).get(k); };
   G.initial = function (n) { return (String(n || '?').trim()[0] || '?').toUpperCase(); };
-  G.tanggal = function (ms) { try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+  G.tanggal = function (ms) { try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }); } catch (e) { return ''; } };
+  /** <time datetime="ISO">24 Des 2026</time> */
+  G.waktu = function (ms) { return G.h('time', { datetime: new Date(ms).toISOString(), text: G.tanggal(ms) }); };
   G.angka = function (x) { return Number(x || 0).toLocaleString('id-ID'); };
 
   function loadGis() {
@@ -137,6 +139,7 @@
       G.h('div', { class: 'cap' }, [
         G.h('div', { class: 't', text: k.judul }),
         G.h('div', { class: 'm' }, [G.h('span', { text: k.penulis.nama }), G.h('span', { text: G.KATEGORI[k.kategori] || '' })]),
+        k.tayang ? G.h('p', { class: 'd' }, ['Diposting ', G.waktu(k.tayang)]) : null,
       ]),
     ]);
   };

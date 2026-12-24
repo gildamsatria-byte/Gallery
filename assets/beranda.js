@@ -33,6 +33,9 @@
   main.appendChild(h('div', { class: 'bar' }, [info, h('label', {}, ['Urutkan ', sort])]));
   main.appendChild(grid);
   main.appendChild(more);
+  // Tanya jawab dari server dipindah ke bawah daftar karya.
+  var faq = main.querySelector('.faq');
+  if (faq) main.appendChild(faq);
 
   function load() {
     moreBtn.disabled = true;

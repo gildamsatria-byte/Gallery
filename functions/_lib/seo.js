@@ -32,6 +32,20 @@ export const BERANDA = {
     'jadi Anda bisa membandingkan tata ruang, ukuran, dan bentuk atap sebelum membangun.',
 };
 
+// Tanya jawab di beranda: tampil sebagai teks biasa dan sebagai FAQPage JSON-LD (isinya harus sama).
+export const FAQ = [
+  ['Apa isi Galeri Desain Octopus?',
+    'Galeri Desain Octopus adalah kumpulan denah rumah tinggal dan desain bangunan karya pengguna LiteBIM. ' +
+    'Setiap karya menampilkan model 3D, denah tiap lantai, tampak depan, belakang, dan samping, jumlah lantai, luas ruang, nama desainer, dan tanggal posting.'],
+  ['Apakah galeri ini bisa dilihat tanpa daftar?',
+    'Ya. Semua karya yang sudah tayang bisa dilihat dan dicari tanpa masuk akun. Masuk dengan Google hanya diperlukan untuk memberi like, mengirim karya, atau mengunduh model.'],
+  ['Bagaimana cara mengirim desain rumah ke galeri?',
+    'Buat denah dan model rumah di LiteBIM (litebim.octonaut.id), lalu klik tombol Kirim ke Galeri. ' +
+    'Gambar 3D, denah, dan tampak dibuat otomatis dari model. Karya tampil di galeri setelah ditinjau moderator.'],
+  ['Bisakah model desainnya diunduh?',
+    'Bisa, bila pemilik karya mengizinkan. Tombol Unduh model LiteBIM muncul di halaman karya untuk pengunjung yang sudah masuk dengan Google.'],
+];
+
 const KAT_TEKS = {
   rumah: {
     title: 'Denah Rumah Tinggal 1 & 2 Lantai, Lengkap 3D | Galeri Octopus',
@@ -57,6 +71,15 @@ const potong = (s, n) => {
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), n - 20)).replace(/[\s,.;:–-]+$/, '') + '…';
 };
 const isoDate = (ms) => (ms ? new Date(ms).toISOString() : undefined);
+const ZONA = 'Asia/Jakarta';
+/** Tanggal tampil, mis. "24 Des 2026" (zona WIB). */
+export function tanggal(ms) {
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: ZONA }); }
+  catch (e) { return new Date(ms).toISOString().slice(0, 10); }
+}
+/** <time> yang bisa dibaca mesin pencari: datetime ISO, teks tanggal Indonesia. */
+const timeHtml = (ms) => '<time datetime="' + isoDate(ms) + '">' + esc(tanggal(ms)) + '</time>';
 const karyaUrl = (id) => SITE + '/karya?id=' + encodeURIComponent(id);
 const gambarUrl = (id, idx) => SITE + '/api/karya/' + encodeURIComponent(id) + '/gambar/' + idx;
 const isPublic = (env) => !(env && env.GALERI_PUBLIC === '0');
@@ -79,7 +102,7 @@ export function ringkasKarya(k) {
   return potong(s, 158);
 }
 
-function headHtml({ title, description, canonical, robots, ogType = 'website', image, ld }) {
+function headHtml({ title, description, canonical, robots, ogType = 'website', image, ld, article }) {
   const t = [
     '<title>' + esc(title) + '</title>',
     '<meta name="description" content="' + esc(description) + '">',
@@ -99,6 +122,11 @@ function headHtml({ title, description, canonical, robots, ogType = 'website', i
     if (image.w && image.h) t.push('<meta property="og:image:width" content="' + image.w + '">', '<meta property="og:image:height" content="' + image.h + '">');
     if (image.alt) t.push('<meta property="og:image:alt" content="' + esc(image.alt) + '">');
   }
+  if (article) {
+    if (article.published) t.push('<meta property="article:published_time" content="' + article.published + '">');
+    if (article.modified) t.push('<meta property="article:modified_time" content="' + article.modified + '">');
+    if (article.author) t.push('<meta name="author" content="' + esc(article.author) + '">');
+  }
   t.push('<meta name="twitter:card" content="' + (image ? 'summary_large_image' : 'summary') + '">');
   for (const obj of ld || []) t.push('<script type="application/ld+json">' + ldJson(obj) + '</script>');
   return t.join('\n');
@@ -110,7 +138,8 @@ function pinHtml(r) {
     (r.g_w && r.g_h ? ' width="' + r.g_w + '" height="' + r.g_h + '"' : '') + ' loading="lazy" decoding="async">';
   const info = [KATEGORI[r.kategori] || '', r.lantai ? r.lantai + ' lantai' : '', r.luas ? angka(r.luas) + ' m²' : ''].filter(Boolean).join(' · ');
   return '<a class="pin" href="/karya?id=' + encodeURIComponent(r.id) + '"><div class="ph">' + img + '</div>' +
-    '<div class="cap"><h2 class="t">' + esc(r.judul) + '</h2><div class="m"><span>' + esc(r.author_name) + '</span><span>' + esc(info) + '</span></div></div></a>';
+    '<div class="cap"><h2 class="t">' + esc(r.judul) + '</h2><div class="m"><span>' + esc(r.author_name) + '</span><span>' + esc(info) + '</span></div>' +
+    (r.tayang ? '<p class="d">Diposting ' + timeHtml(r.tayang) + '</p>' : '') + '</div></a>';
 }
 
 /** Data dan HTML SEO untuk beranda (/, /?kategori=, /?penulis=, /?q=). */
@@ -177,6 +206,7 @@ export async function seoBeranda(url, env) {
       name: NAMA,
       alternateName: 'Kumpulan Denah Rumah Tinggal',
       url: SITE + '/',
+      description: BERANDA.description,
       inLanguage: 'id-ID',
       publisher: { '@type': 'Organization', name: 'Octonaut', url: 'https://octonaut.id/' },
       potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: SITE + '/?q={search_term_string}' }, 'query-input': 'required name=search_term_string' },
@@ -191,10 +221,24 @@ export async function seoBeranda(url, env) {
       url: canonical,
       inLanguage: 'id-ID',
       isPartOf: { '@id': SITE + '/#website' },
+      dateModified: isoDate(Math.max(...rows.map((r) => Math.max(r.tayang || 0, r.ditinjau || 0)))),
       mainEntity: {
         '@type': 'ItemList',
         numberOfItems: rows.length,
-        itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: karyaUrl(r.id), name: r.judul })),
+        itemListElement: rows.map((r, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'CreativeWork',
+            '@id': karyaUrl(r.id) + '#karya',
+            name: r.judul,
+            url: karyaUrl(r.id),
+            genre: r.kategori === 'rumah' ? 'Denah rumah tinggal' : 'Desain ' + (KATEGORI[r.kategori] || 'bangunan').toLowerCase(),
+            author: { '@type': 'Person', name: r.author_name, url: SITE + '/?penulis=' + encodeURIComponent(r.author_id) },
+            datePublished: isoDate(r.tayang),
+            image: r.g_idx != null ? gambarUrl(r.id, r.g_idx) : undefined,
+          },
+        })),
       },
     });
   }
@@ -208,6 +252,17 @@ export async function seoBeranda(url, env) {
     body.push('<section class="intro"><h1>' + esc(h1) + '</h1><p>' + esc(intro) + '</p>' + ajak + '</section>');
   }
   if (rows.length) body.push('<div class="masonry ssr">' + rows.map(pinHtml).join('') + '</div>');
+  if (!kat && !penulis && !q) {
+    // Tetap tampil setelah JavaScript berjalan (beranda.js memindahkannya ke bawah daftar karya).
+    body.push('<section class="faq" aria-labelledby="faq-judul"><h2 id="faq-judul">Tanya jawab</h2>' +
+      FAQ.map((f) => '<h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '</p>').join('') + '</section>');
+    ld.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      inLanguage: 'id-ID',
+      mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } })),
+    });
+  }
 
   return { status: 200, head: headHtml({ title, description, canonical, robots, image, ld }), body: body.join('\n') };
 }
@@ -275,18 +330,24 @@ export async function seoKarya(url, env) {
     ['Kategori', katLabel], ['Jumlah lantai', k.lantai ? String(k.lantai) : '-'],
     ['Luas ruang', k.luas ? angka(k.luas) + ' m²' : '-'], ['Desainer', k.author_name],
   ];
+  const ciri = [k.lantai ? k.lantai + ' lantai' : '', k.luas ? 'luas ruang ' + angka(k.luas) + ' m²' : ''].filter(Boolean).join(' dengan ');
+  const tentang = k.judul + ' adalah ' + (isRumah ? 'desain rumah tinggal' : 'desain ' + katLabel.toLowerCase()) + (ciri ? ' ' + ciri : '') +
+    ' karya ' + k.author_name + ', dibuat dengan LiteBIM' + (gs.length ? ' dan dilengkapi ' + gs.length + ' gambar (model 3D, denah, dan tampak)' : '') + '.';
   const body = [
     '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">' + esc(BERANDA.h1) + '</a> › <a href="/?kategori=' + esc(k.kategori) + '">' + esc(isRumah ? 'Denah Rumah Tinggal' : 'Desain ' + katLabel) + '</a></nav>',
     '<article class="page"><h1>' + esc(k.judul) + '</h1>',
     '<p class="lead">' + esc(description) + '</p>',
-    '<dl class="facts">' + facts.map((f) => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>').join('') + '</dl>',
+    '<dl class="facts">' + facts.map((f) => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>').join('') +
+      (k.tayang ? '<div><dt>Diposting</dt><dd>' + timeHtml(k.tayang) + '</dd></div>' : '') + '</dl>',
+    '<p>' + esc(tentang) + (k.tayang ? ' Diposting di ' + NAMA + ' pada ' + esc(tanggal(k.tayang)) + '.' : '') + '</p>',
     gs.map((g) => '<figure><img src="/api/karya/' + esc(k.id) + '/gambar/' + g.idx + '" alt="' + esc(altGambar(g, k.judul)) + '"' +
       (g.w && g.h ? ' width="' + g.w + '" height="' + g.h + '"' : '') + ' loading="lazy" decoding="async"><figcaption>' + esc(g.label || JENIS[g.jenis] || '') + '</figcaption></figure>').join(''),
     tags.length ? '<p>' + tags.map((t) => '<a href="/?q=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join(' ') + '</p>' : '',
     '</article>',
   ].join('\n');
 
-  return { status: 200, head: headHtml({ title, description, canonical, ogType: 'article', image, ld }), body };
+  const article = { published: isoDate(k.tayang), modified: isoDate(Math.max(k.tayang || 0, k.ditinjau || 0)), author: k.author_name };
+  return { status: 200, head: headHtml({ title, description, canonical, ogType: 'article', image, ld, article }), body };
 }
 
 /** Ganti blok penanda di HTML. Bila penanda tidak ada, HTML dibiarkan. */
@@ -326,4 +387,40 @@ export async function sitemapXml(env) {
   const body = urls.map((u) => '<url><loc>' + xe(u.loc) + '</loc>' + (u.lastmod ? '<lastmod>' + u.lastmod + '</lastmod>' : '') +
     (u.images || []).map((i) => '<image:image><image:loc>' + xe(i) + '</image:loc></image:image>').join('') + '</url>').join('\n');
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + body + '\n</urlset>\n';
+}
+
+/** /llms.txt: ringkasan galeri dalam Markdown untuk asisten AI (ChatGPT, Gemini, Claude, Perplexity). */
+export async function llmsTxt(env) {
+  const satu = (x) => String(x == null ? '' : x).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let rows = [];
+  if (env && env.GALERI_DB && isPublic(env)) {
+    const db = env.GALERI_DB;
+    await ensureSchema(db);
+    rows = (await db.prepare("SELECT id, judul, kategori, lantai, luas, author_name, tayang FROM karya WHERE status = 'approved' ORDER BY tayang DESC LIMIT 200").all()).results || [];
+  }
+  const t = [
+    '# ' + NAMA,
+    '',
+    '> ' + BERANDA.description,
+    '',
+    BERANDA.intro + ' Karya dikirim dari LiteBIM (https://litebim.octonaut.id), aplikasi desain bangunan dari Octonaut (https://octonaut.id), dan tampil setelah ditinjau moderator.',
+    '',
+    '## Halaman utama',
+    '',
+    '- [Kumpulan Denah Rumah Tinggal](' + SITE + '/): semua karya terbaru',
+    '- [Denah Rumah Tinggal](' + SITE + '/?kategori=rumah): desain rumah tinggal 1 dan 2 lantai',
+    '- [Peta situs](' + SITE + '/sitemap.xml): daftar lengkap halaman karya',
+    '',
+  ];
+  if (rows.length) {
+    t.push('## Karya terbaru', '');
+    for (const r of rows) {
+      const info = [KATEGORI[r.kategori] || '', r.lantai ? r.lantai + ' lantai' : '', r.luas ? angka(r.luas) + ' m²' : '', 'karya ' + satu(r.author_name), r.tayang ? 'diposting ' + isoDate(r.tayang).slice(0, 10) : ''].filter(Boolean).join(', ');
+      t.push('- [' + satu(r.judul).replace(/[\[\]]/g, '') + '](' + karyaUrl(r.id) + '): ' + info);
+    }
+    t.push('');
+  }
+  t.push('## Tanya jawab', '');
+  for (const f of FAQ) t.push('### ' + f[0], '', f[1], '');
+  return t.join('\n');
 }
