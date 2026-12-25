@@ -61,15 +61,58 @@
     var sampul = Math.max(0, gambar.findIndex(function (g) { return g.jenis === '3d'; }));
 
     var picks = h('div', { class: 'picks' });
+    var maks = cfg.maksGambar || 16, addErr = h('small', { class: 'err', style: 'display:block' });
+    // Gambar tambahan dari perangkat (render, foto maket, sketsa): diperkecil & dikompres di browser agar ≤ batas unggah.
+    function kecilkan(file) {
+      return new Promise(function (res, rej) {
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var s = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * s)), hh = Math.max(1, Math.round(img.naturalHeight * s));
+          var c = document.createElement('canvas'); c.width = w; c.height = hh;
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(img, 0, 0, w, hh); URL.revokeObjectURL(url);
+          (function coba(q, k) {
+            c.toBlob(function (b) {
+              if (!b) return rej(new Error('Gambar tidak bisa dibaca.'));
+              if (b.size <= cfg.batasGambar || q < 0.45) return b.size <= cfg.batasGambar ? res(b) : rej(new Error('Gambar terlalu besar setelah dikompres.'));
+              if (k % 2) { var c2 = document.createElement('canvas'); c2.width = Math.round(c.width * 0.8); c2.height = Math.round(c.height * 0.8); c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height); c = c2; }
+              coba(q - 0.08, k + 1);
+            }, 'image/jpeg', q);
+          })(0.86, 0);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('Berkas "' + file.name + '" bukan gambar yang bisa dibuka.')); };
+        img.src = url;
+      });
+    }
+    var fileIn = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, style: 'display:none', onchange: function () {
+      addErr.textContent = '';
+      var list = Array.prototype.slice.call(fileIn.files || []);
+      fileIn.value = '';
+      var sisa = maks - gambar.length;
+      if (list.length > sisa) { addErr.textContent = 'Maksimal ' + maks + ' gambar per karya; ' + (list.length - Math.max(0, sisa)) + ' gambar tidak ditambahkan.'; list = list.slice(0, Math.max(0, sisa)); }
+      list.reduce(function (p, file) {
+        return p.then(function () { return kecilkan(file); }).then(function (b) {
+          gambar.push({ jenis: 'foto', label: String(file.name || 'Gambar').replace(/\.[a-z0-9]+$/i, '').slice(0, 60), blob: b, url: URL.createObjectURL(b), on: true, i: gambar.length, tambahan: true });
+          drawPicks();
+        }).catch(function (e) { addErr.textContent = e.message; });
+      }, Promise.resolve());
+    } });
+    var addBtn = h('button', { type: 'button', class: 'btn sm', text: '＋ Tambah gambar (render / foto)', onclick: function () { fileIn.click(); } });
     function drawPicks() {
       picks.textContent = '';
       gambar.forEach(function (g, i) {
         var cb = h('input', { type: 'checkbox', checked: g.on, disabled: g.blob.size > cfg.batasGambar, onchange: function () { g.on = cb.checked; if (!g.on && sampul === i) sampul = gambar.findIndex(function (x) { return x.on; }); drawPicks(); } });
         var rb = h('input', { type: 'radio', name: 'sampul', checked: sampul === i, disabled: !g.on, onchange: function () { sampul = i; } });
-        picks.appendChild(h('div', { class: 'pick' + (g.on ? '' : ' off') }, [
+        var lbl = g.tambahan
+          ? h('input', { type: 'text', class: 'lbl', maxlength: 60, value: g.label, 'aria-label': 'Keterangan gambar', oninput: function (e) { g.label = e.target.value.slice(0, 60); } })
+          : (g.label || G.JENIS[g.jenis]);
+        var hapus = g.tambahan ? h('button', { type: 'button', class: 'btn sm', title: 'Hapus gambar ini', text: '✕', onclick: function () {
+          var cur = gambar[sampul]; URL.revokeObjectURL(g.url); gambar.splice(i, 1);
+          sampul = gambar.indexOf(cur); if (sampul < 0) sampul = Math.max(0, gambar.findIndex(function (x) { return x.on; }));
+          drawPicks(); } }) : null;
+        picks.appendChild(h('div', { class: 'pick' + (g.on ? '' : ' off') + (g.tambahan ? ' extra' : '') }, [
           h('img', { src: g.url, alt: g.label }),
-          h('div', { class: 'row' }, [h('label', {}, [cb, g.label || G.JENIS[g.jenis]])]),
-          h('div', { class: 'row', style: 'padding-top:0' }, [h('label', { title: 'Gambar yang tampil di galeri' }, [rb, 'Sampul'])]),
+          h('div', { class: 'row' }, [h('label', {}, [cb, lbl]), hapus]),
+          h('div', { class: 'row', style: 'padding-top:0' }, [h('label', { title: 'Gambar yang tampil sebagai thumbnail di galeri' }, [rb, 'Sampul'])]),
         ]));
       });
     }
@@ -105,8 +148,10 @@
     var f = h('form', { class: 'grid2', novalidate: true }, [
       h('div', { class: 'panel' }, [
         h('h2', { style: 'margin:0 0 4px;font-size:18px', text: 'Gambar yang dikirim' }),
-        h('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px', text: 'Dibuat otomatis dari model LiteBIM Anda. Hilangkan centang pada gambar yang tidak ingin ditampilkan, lalu pilih satu sampul.' }),
+        h('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px', text: 'Dibuat otomatis dari model LiteBIM Anda. Hilangkan centang pada gambar yang tidak ingin ditampilkan, lalu pilih satu sampul. Anda juga bisa menambah gambar sendiri (render, foto maket, sketsa) dan menjadikannya sampul.' }),
         picks,
+        h('div', { class: 'actions', style: 'margin-top:10px' }, [addBtn, fileIn]),
+        addErr,
       ]),
       h('div', { class: 'panel' }, [
         h('div', { class: 'field' }, [h('label', { for: 'judul', text: 'Judul karya' }), judul]),

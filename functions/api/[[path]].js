@@ -29,7 +29,7 @@ export const CSRF_VALUE = 'galeri';
 const APP_NAME = 'Galeri';
 
 export const KATEGORI = ['rumah', 'ruko', 'kantor', 'sekolah', 'ibadah', 'villa', 'interior', 'lainnya'];
-export const JENIS = ['3d', 'denah', 'tampak', 'potongan'];
+export const JENIS = ['3d', 'denah', 'tampak', 'potongan', 'foto'];
 export const LIMIT = {
   gambar: 16,
   model: 8_000_000, // R2; di D1 dibatasi MAX_BLOB

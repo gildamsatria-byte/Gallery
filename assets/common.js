@@ -5,7 +5,7 @@
   var cfgP = null, meP = null, gisP = null;
 
   G.KATEGORI = { rumah: 'Rumah tinggal', villa: 'Villa', ruko: 'Ruko', kantor: 'Kantor', sekolah: 'Sekolah', ibadah: 'Tempat ibadah', interior: 'Interior', lainnya: 'Lainnya' };
-  G.JENIS = { '3d': '3D', denah: 'Denah', tampak: 'Tampak', potongan: 'Potongan' };
+  G.JENIS = { '3d': '3D', denah: 'Denah', tampak: 'Tampak', potongan: 'Potongan', foto: 'Gambar' };
   G.STATUS = { pending: 'Menunggu moderasi', approved: 'Tayang', rejected: 'Ditolak', removed: 'Diturunkan' };
 
   /** Membuat elemen: G.h('a', {href:'#', class:'x', onclick:fn}, ['teks', anak]) */

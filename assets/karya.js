@@ -11,7 +11,7 @@
     // Teks alt: "Denah Lantai 1 Rumah Tipe 36", "Model 3D Rumah Tipe 36" (sama dengan versi server)
     function alt(g) { var l = g.jenis === '3d' ? 'Model 3D' : (g.label || G.JENIS[g.jenis] || ''); return (l ? l + ' ' : '') + k.judul; }
     var gambar = k.gambar || [];
-    var groups = ['3d', 'denah', 'tampak', 'potongan'].filter(function (j) { return gambar.some(function (g) { return g.jenis === j; }); });
+    var groups = ['3d', 'foto', 'denah', 'tampak', 'potongan'].filter(function (j) { return gambar.some(function (g) { return g.jenis === j; }); });
     var cur = 0, in3d = false, nav = null;
     var stageImg = h('img', { alt: '' });
     // penampil 3D interaktif (hanya bila LiteBIM mengirim jaring 3D-nya)

@@ -17,7 +17,7 @@ const KATEGORI = {
   rumah: 'Rumah tinggal', villa: 'Villa', ruko: 'Ruko', kantor: 'Kantor', sekolah: 'Sekolah',
   ibadah: 'Tempat ibadah', interior: 'Interior', lainnya: 'Lainnya',
 };
-const JENIS = { '3d': '3D', denah: 'Denah', tampak: 'Tampak', potongan: 'Potongan' };
+const JENIS = { '3d': '3D', denah: 'Denah', tampak: 'Tampak', potongan: 'Potongan', foto: 'Gambar' };
 const DAFTAR_MAKS = 48;
 
 export const BERANDA = {
