@@ -139,7 +139,7 @@ function pinHtml(r) {
   const info = [KATEGORI[r.kategori] || '', r.lantai ? r.lantai + ' lantai' : '', r.luas ? angka(r.luas) + ' m²' : ''].filter(Boolean).join(' · ');
   return '<a class="pin" href="/karya?id=' + encodeURIComponent(r.id) + '"><div class="ph">' + img + '</div>' +
     '<div class="cap"><h2 class="t">' + esc(r.judul) + '</h2><div class="m"><span>' + esc(r.author_name) + '</span><span>' + esc(info) + '</span></div>' +
-    (r.tayang ? '<p class="d">Diposting ' + timeHtml(r.tayang) + '</p>' : '') + '</div></a>';
+    (r.tayang ? '<div class="d">' + timeHtml(r.tayang) + '</div>' : '') + '</div></a>';
 }
 
 /** Data dan HTML SEO untuk beranda (/, /?kategori=, /?penulis=, /?q=). */
@@ -338,7 +338,7 @@ export async function seoKarya(url, env) {
     '<article class="page"><h1>' + esc(k.judul) + '</h1>',
     '<p class="lead">' + esc(description) + '</p>',
     '<dl class="facts">' + facts.map((f) => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>').join('') +
-      (k.tayang ? '<div><dt>Diposting</dt><dd>' + timeHtml(k.tayang) + '</dd></div>' : '') + '</dl>',
+      (k.tayang ? '<div><dt>Tanggal tayang</dt><dd>' + timeHtml(k.tayang) + '</dd></div>' : '') + '</dl>',
     '<p>' + esc(tentang) + (k.tayang ? ' Diposting di ' + NAMA + ' pada ' + esc(tanggal(k.tayang)) + '.' : '') + '</p>',
     gs.map((g) => '<figure><img src="/api/karya/' + esc(k.id) + '/gambar/' + g.idx + '" alt="' + esc(altGambar(g, k.judul)) + '"' +
       (g.w && g.h ? ' width="' + g.w + '" height="' + g.h + '"' : '') + ' loading="lazy" decoding="async"><figcaption>' + esc(g.label || JENIS[g.jenis] || '') + '</figcaption></figure>').join(''),

@@ -161,11 +161,11 @@ test('aset diberi versi dan selalu dicek ulang', async () => {
 test('tanggal posting tampil di kartu beranda dan halaman karya, juga di JSON-LD', async () => {
   const id = await kirim();
   let html = await (await get('/', INDEX)).text();
-  assert.match(html, /<p class="d">Diposting <time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/p>/);
+  assert.match(html, /<div class="d"><time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/div>/);
   assert.match(html, /"datePublished":"2026-12-19T12:00:00.000Z"/);
   assert.match(html, /"@type":"ListItem","position":1,"item":\{"@type":"CreativeWork"/);
   html = await (await get('/karya?id=' + id, KARYA)).text();
-  assert.match(html, /<dt>Diposting<\/dt><dd><time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/dd>/);
+  assert.match(html, /<dt>Tanggal tayang<\/dt><dd><time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/dd>/);
   assert.match(html, /<meta property="article:published_time" content="2026-12-19T12:00:00.000Z">/);
   assert.match(html, /<meta name="author" content="Budi">/);
   assert.match(html, /adalah desain rumah tinggal 1 lantai dengan luas ruang 36 m² karya Budi/);
