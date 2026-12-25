@@ -157,3 +157,45 @@ test('aset diberi versi dan selalu dicek ulang', async () => {
   const r = await guard(new Request('https://galeri.test/assets/beranda.js?v=2'), env, async () => new Response('x', { headers: { 'content-type': 'text/javascript' } }));
   assert.equal(r.headers.get('cache-control'), 'no-cache');
 });
+
+test('tanggal posting tampil di kartu beranda dan halaman karya, juga di JSON-LD', async () => {
+  const id = await kirim();
+  let html = await (await get('/', INDEX)).text();
+  assert.match(html, /<div class="d"><time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/div>/);
+  assert.match(html, /"datePublished":"2026-12-19T12:00:00.000Z"/);
+  assert.match(html, /"@type":"ListItem","position":1,"item":\{"@type":"CreativeWork"/);
+  html = await (await get('/karya?id=' + id, KARYA)).text();
+  assert.match(html, /<dt>Tanggal tayang<\/dt><dd><time datetime="2026-12-19T12:00:00.000Z">19 Des 2026<\/time><\/dd>/);
+  assert.match(html, /<meta property="article:published_time" content="2026-12-19T12:00:00.000Z">/);
+  assert.match(html, /<meta name="author" content="Budi">/);
+  assert.match(html, /adalah desain rumah tinggal 1 lantai dengan luas ruang 36 m² karya Budi/);
+  assert.match(html, /Diposting di Galeri Desain Octopus pada 19 Des 2026\./);
+});
+
+test('beranda: tanya jawab tampil dan sama dengan FAQPage JSON-LD', async () => {
+  await kirim();
+  let html = await (await get('/', INDEX)).text();
+  assert.match(html, /<section class="faq"[^>]*><h2 id="faq-judul">Tanya jawab<\/h2><h3>Apa isi Galeri Desain Octopus\?<\/h3>/);
+  assert.match(html, /"@type":"FAQPage"/);
+  html = await (await get('/?kategori=rumah', INDEX)).text();
+  assert.doesNotMatch(html, /FAQPage/);
+});
+
+test('llms.txt berisi ringkasan dan karya tayang saja', async () => {
+  const { llmsTxt } = await import('../functions/_lib/seo.js');
+  const id = await kirim();
+  await kirim({ setujui: false, judul: 'Rahasia' });
+  const txt = await llmsTxt(env);
+  assert.match(txt, /^# Galeri Desain Octopus\n/);
+  assert.match(txt, new RegExp('- \\[Rumah Tipe 36 <Minimalis>\\]\\(https://galeri.octonaut.id/karya\\?id=' + id + '\\): Rumah tinggal, 1 lantai, 36 m², karya Budi, diposting 2026-12-19'));
+  assert.doesNotMatch(txt, /Rahasia/);
+  assert.match(txt, /## Tanya jawab/);
+});
+
+test('robots.txt mengizinkan crawler AI dan mesin pencari', () => {
+  const robots = readFileSync(new URL('../robots.txt', import.meta.url), 'utf8');
+  for (const ua of ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'ClaudeBot', 'PerplexityBot', 'Bingbot']) {
+    assert.match(robots, new RegExp('^User-agent: ' + ua + '$', 'm'));
+  }
+  assert.doesNotMatch(robots, /^Disallow: \/$/m);
+});
