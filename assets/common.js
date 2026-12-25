@@ -137,6 +137,8 @@
       G.h('div', { class: 'cap' }, [
         G.h('div', { class: 't', text: k.judul }),
         G.h('div', { class: 'm' }, [G.h('span', { text: k.penulis.nama }), G.h('span', { text: G.KATEGORI[k.kategori] || '' })]),
+        // tanggal tayang (atau tanggal kirim untuk karya milik sendiri yang belum tayang)
+        (k.tayang || k.dibuat) ? G.h('div', { class: 'd' }, [G.h('time', { datetime: new Date(k.tayang || k.dibuat).toISOString().slice(0, 10), text: G.tanggal(k.tayang || k.dibuat) })]) : null,
       ]),
     ]);
   };
