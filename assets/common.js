@@ -46,7 +46,7 @@
 
   G.param = function (k) { return new URLSearchParams(location.search).get(k); };
   G.initial = function (n) { return (String(n || '?').trim()[0] || '?').toUpperCase(); };
-  G.tanggal = function (ms) { try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+  G.tanggal = function (ms) { try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }); } catch (e) { return ''; } };
   G.angka = function (x) { return Number(x || 0).toLocaleString('id-ID'); };
 
   function loadGis() {

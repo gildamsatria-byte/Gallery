@@ -165,6 +165,10 @@ article.page figure img{border-radius:12px;background:#fff}
 article.page .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 16px}
 article.page .facts dt{font-size:12px;color:var(--muted)}
 article.page .facts dd{margin:0;font-weight:600}
+.faq{max-width:860px;padding:8px 0 32px;border-top:1px solid var(--rule)}
+.faq h2{font:700 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:16px 0 4px}
+.faq h3{font-size:16px;margin:14px 0 4px}
+.faq p{margin:0;color:var(--muted)}
 
 /* penampil 3D interaktif (karya dari LiteBIM yang menyertakan jaring 3D) */
 .stage{position:relative}
