@@ -47,6 +47,7 @@
   G.param = function (k) { return new URLSearchParams(location.search).get(k); };
   G.initial = function (n) { return (String(n || '?').trim()[0] || '?').toUpperCase(); };
   G.tanggal = function (ms) { try { return new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }); } catch (e) { return ''; } };
+  G.waktu = function (ms) { try { return new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }); } catch (e) { return ''; } };
   G.angka = function (x) { return Number(x || 0).toLocaleString('id-ID'); };
 
   function loadGis() {
@@ -89,7 +90,7 @@
     });
   };
 
-  /** Header situs. active: 'jelajah' | 'saya' | 'moderasi' | 'kirim'. */
+  /** Header situs. active: 'jelajah' | 'saya' | 'pesan' | 'moderasi' | 'kirim'. */
   G.header = function (active, opts) {
     opts = opts || {};
     var who = G.h('div', { class: 'who' });
@@ -97,6 +98,7 @@
       G.h('a', { href: '/', class: active === 'jelajah' ? 'on' : '', text: 'Jelajah' }),
       G.h('a', { href: '/saya', class: active === 'saya' ? 'on' : '', text: 'Karya saya' }),
     ]);
+    var pesan = G.h('a', { href: '/pesan', class: active === 'pesan' ? 'on' : '' }, ['Pesan']);
     var search = G.h('form', { class: 'search', role: 'search', action: '/' }, [
       G.h('label', { class: 'sr', for: 'q', text: 'Cari karya' }),
       G.h('input', { id: 'q', name: 'q', type: 'search', placeholder: 'Cari rumah, villa, nama desainer…', value: G.param('q') || '' }),
@@ -108,10 +110,18 @@
     document.body.insertBefore(top, document.body.firstChild);
     G.me().then(function (me) {
       if (me) {
+        nav.appendChild(pesan);
+        G.tandaPesan = function () {
+          return G.api('pesan/jumlah').then(function (j) {
+            var lama = pesan.querySelector('.badge'); if (lama) lama.remove();
+            if (j.belum) pesan.appendChild(G.h('span', { class: 'badge', title: j.belum + ' pesan belum dibaca', text: j.belum > 99 ? '99+' : j.belum }));
+          }).catch(function () {});
+        };
+        G.tandaPesan();
         if (me.admin) {
           var mod = G.h('a', { href: '/moderasi', class: active === 'moderasi' ? 'on' : '' }, ['Moderasi']);
           nav.appendChild(mod);
-          G.api('moderasi?status=pending').then(function (j) { var n = (j.jumlah && j.jumlah.pending) || 0; if (n) mod.appendChild(G.h('span', { class: 'badge', text: n })); }).catch(function () {});
+          G.api('moderasi?status=pending').then(function (j) { var n = ((j.jumlah && j.jumlah.pending) || 0) + (j.laporan || 0); if (n) mod.appendChild(G.h('span', { class: 'badge', text: n })); }).catch(function () {});
         }
         who.appendChild(G.h('span', { class: 'avatar', title: me.email, text: G.initial(me.name || me.email) }));
         who.appendChild(G.h('button', { class: 'btn sm', type: 'button', onclick: G.logout, text: 'Keluar' }));

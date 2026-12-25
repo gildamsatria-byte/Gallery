@@ -24,6 +24,11 @@ dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
 6. Judul, keterangan, kategori, tag, dan jumlah lantai bisa diubah dari halaman karya (tombol **Ubah judul &
    keterangan**, atau **Ubah** di `/saya`). Perubahan oleh admin langsung berlaku. Perubahan oleh pemilik biasa
    mengembalikan karya ke **Menunggu moderasi**. Karya yang diturunkan hanya bisa diubah admin.
+7. Pengunjung yang sudah masuk bisa menekan **Hubungi pemilik** di halaman karya. Percakapan berlangsung di
+   `/pesan`, dengan tanda pesan belum dibaca di menu. Hanya dua pihak yang bisa membuka percakapan; email tidak
+   ditampilkan ke siapa pun. Tiap pihak bisa memblokir atau melaporkan lawan bicaranya. Laporan membawa salinan 20 pesan
+   terakhir ke `/moderasi?status=laporan`, dan admin bisa melarang akun terlapor mengirim pesan.
+   Batas per akun per 24 jam: 10 percakapan baru dan 100 pesan. Sebelum dibalas, pengunjung hanya bisa mengirim 3 pesan.
 
 Batas: 10 kiriman per pengguna per 24 jam, maksimal 5 yang menunggu moderasi, 16 gambar per karya,
 1,9 MB per gambar. Gambar dicek dari isi berkasnya (JPEG/PNG/WebP saja). Email pengirim tidak pernah
@@ -33,8 +38,8 @@ tampil di galeri; hanya admin yang melihatnya.
 
 | Berkas | Isi |
 |---|---|
-| `index.html`, `karya.html`, `kirim.html`, `saya.html`, `moderasi.html` | halaman (JS di `assets/`) |
-| `functions/api/[[path]].js` | API: daftar, detail, gambar, kirim, suka, ubah, hapus, moderasi, login |
+| `index.html`, `karya.html`, `kirim.html`, `saya.html`, `pesan.html`, `moderasi.html` | halaman (JS di `assets/`) |
+| `functions/api/[[path]].js` | API: daftar, detail, gambar, kirim, suka, ubah, hapus, pesan, moderasi, login |
 | `functions/_middleware.js` | header keamanan + CSP bernonce |
 | `functions/_lib/` | login Google & cookie sesi (`__Host-galeri`), penyimpanan berkas, skema D1 |
 | `schema.sql` | skema D1 (opsional: API membuat tabel sendiri saat pertama dipakai) |

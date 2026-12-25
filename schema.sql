@@ -63,3 +63,62 @@ CREATE TABLE IF NOT EXISTS model3d (
   kunci TEXT NOT NULL,
   ukuran INTEGER NOT NULL DEFAULT 0
   );
+
+-- Pesan pengunjung ke pemilik karya, blokir, dan laporan
+CREATE TABLE IF NOT EXISTS percakapan (
+  id TEXT PRIMARY KEY,
+  karya_id TEXT NOT NULL,
+  judul TEXT NOT NULL,
+  pemilik_email TEXT NOT NULL,
+  pemilik_nama TEXT NOT NULL,
+  tamu_email TEXT NOT NULL,
+  tamu_nama TEXT NOT NULL,
+  dibuat INTEGER NOT NULL,
+  terakhir INTEGER NOT NULL,
+  baca_pemilik INTEGER NOT NULL DEFAULT 0,
+  baca_tamu INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (karya_id, tamu_email)
+  );
+
+CREATE INDEX IF NOT EXISTS percakapan_pemilik ON percakapan (pemilik_email, terakhir DESC);
+
+CREATE INDEX IF NOT EXISTS percakapan_tamu ON percakapan (tamu_email, terakhir DESC);
+
+CREATE TABLE IF NOT EXISTS pesan (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  percakapan_id TEXT NOT NULL,
+  dari TEXT NOT NULL,
+  pengirim_email TEXT NOT NULL,
+  isi TEXT NOT NULL,
+  dibuat INTEGER NOT NULL
+  );
+
+CREATE INDEX IF NOT EXISTS pesan_percakapan ON pesan (percakapan_id, id);
+
+CREATE INDEX IF NOT EXISTS pesan_pengirim ON pesan (pengirim_email, dibuat);
+
+CREATE TABLE IF NOT EXISTS blokir (
+  pemblokir TEXT NOT NULL,
+  diblokir TEXT NOT NULL,
+  dibuat INTEGER NOT NULL,
+  PRIMARY KEY (pemblokir, diblokir)
+  );
+
+CREATE TABLE IF NOT EXISTS laporan (
+  id TEXT PRIMARY KEY,
+  percakapan_id TEXT NOT NULL,
+  judul TEXT NOT NULL,
+  pelapor_email TEXT NOT NULL,
+  pelapor_nama TEXT NOT NULL,
+  terlapor_email TEXT NOT NULL,
+  terlapor_nama TEXT NOT NULL,
+  alasan TEXT NOT NULL,
+  salinan TEXT NOT NULL,
+  status TEXT NOT NULL,
+  dibuat INTEGER NOT NULL
+  );
+
+CREATE TABLE IF NOT EXISTS larangan_pesan (
+  email TEXT PRIMARY KEY,
+  dibuat INTEGER NOT NULL
+  );

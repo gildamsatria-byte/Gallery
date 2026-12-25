@@ -79,6 +79,8 @@
         ? h('a', { class: 'btn sm', href: '/api/karya/' + encodeURIComponent(k.id) + '/model', text: 'Unduh model LiteBIM' })
         : h('span', { class: 'muted', style: 'font-size:13px', text: 'Masuk untuk mengunduh model LiteBIM.' }));
     }
+    // status hanya terisi untuk pemilik dan admin; pengunjung biasa hanya melihat karya yang tayang
+    var kontak = k.milik || (k.status && k.status !== 'approved') ? null : hubungi(k, me);
     var ubah = null;
     if ((k.milik && k.status !== 'removed') || (me && me.admin)) {
       ubah = h('div', {});
@@ -95,6 +97,7 @@
       h('h1', { text: k.judul }),
       h('a', { class: 'author', href: '/?penulis=' + encodeURIComponent(k.penulis.id) }, [h('span', { class: 'avatar', text: G.initial(k.penulis.nama) }), h('span', { text: k.penulis.nama })]),
       actions,
+      kontak,
       h('div', { class: 'facts' }, [
         h('div', {}, [h('small', { text: 'Kategori' }), G.KATEGORI[k.kategori] || '-']),
         h('div', {}, [h('small', { text: 'Jumlah lantai' }), k.lantai ? String(k.lantai) : '-']),
@@ -122,6 +125,44 @@
     main.appendChild(h('div', { class: 'detail' }, [h('section', { class: 'viewer', 'aria-label': 'Gambar karya' }, [tabs, stage, cap, thumbs]), side]));
     if (gambar.length) pick(0);
     if (ubah && location.hash === '#ubah') bukaUbah();
+  }
+
+  /** Tombol "Hubungi pemilik" beserta formulir pesannya. Email kedua pihak tidak ditampilkan. */
+  function hubungi(k, me) {
+    var box = h('div', { class: 'kontak' });
+    var tombol = h('button', { type: 'button', class: 'btn primary', text: 'Hubungi pemilik', onclick: buka });
+    box.appendChild(tombol);
+    function tutup() { box.textContent = ''; box.appendChild(tombol); tombol.focus(); }
+    function buka() {
+      box.textContent = '';
+      if (!me) {
+        var lb = h('div', { class: 'loginbox' }, [h('p', { style: 'margin:0', text: 'Masuk dulu untuk mengirim pesan ke ' + k.penulis.nama + '.' })]);
+        box.appendChild(lb);
+        G.loginButton(lb, function () { location.hash = 'hubungi'; location.reload(); });
+        return;
+      }
+      var isi = h('textarea', { id: 'p-isi', maxlength: 2000, rows: 4, placeholder: 'Contoh: Halo, saya tertarik dengan denah ini. Apakah bisa disesuaikan untuk lahan 8x12?' });
+      var err = h('div', { class: 'err', role: 'alert' });
+      var kirim = h('button', { type: 'submit', class: 'btn sm primary', text: 'Kirim pesan' });
+      var f = h('form', { novalidate: true }, [
+        h('div', { class: 'field' }, [h('label', { for: 'p-isi', text: 'Pesan untuk ' + k.penulis.nama }), isi, h('small', { text: 'Pemilik melihat nama akun Google Anda, bukan alamat email. Balasan masuk ke halaman Pesan.' })]),
+        h('div', { class: 'actions' }, [kirim, h('button', { type: 'button', class: 'btn sm', text: 'Batal', onclick: tutup })]),
+        err,
+      ]);
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        err.textContent = '';
+        if (!isi.value.trim()) { err.textContent = 'Tulis pesan dulu.'; isi.focus(); return; }
+        kirim.disabled = true;
+        G.api('karya/' + encodeURIComponent(k.id) + '/hubungi', { json: { isi: isi.value.trim() } })
+          .then(function (j) { location.href = '/pesan?id=' + encodeURIComponent(j.percakapan); })
+          .catch(function (e) { err.textContent = e.message; kirim.disabled = false; });
+      });
+      box.appendChild(f);
+      isi.focus();
+    }
+    if (me && location.hash === '#hubungi') { history.replaceState(null, '', location.pathname + location.search); setTimeout(buka, 0); }
+    return box;
   }
 
   /** Formulir ubah karya (pemilik atau admin). */
