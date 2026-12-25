@@ -13,7 +13,7 @@
 //   POST /api/kirim                  kirim karya baru (multipart), status awal "pending"
 //   GET  /api/saya                   karya milik sendiri beserta statusnya
 //   POST /api/karya/:id/suka         suka / batal suka
-//   POST /api/karya/:id/ubah         ubah judul, keterangan, kategori, tag, jumlah lantai (pemilik atau admin)
+//   POST /api/karya/:id/ubah         ubah judul, keterangan, kategori, tag, jumlah lantai (pemilik atau admin); izin unduh model (hanya pemilik)
 //   POST /api/karya/:id/hubungi      kirim pesan ke pemilik karya { isi }
 //   GET  /api/pesan                  daftar percakapan sendiri; /api/pesan/jumlah = pesan belum dibaca
 //   GET  /api/pesan/:id              isi satu percakapan (hanya dua pihaknya); POST = balas { isi }
@@ -104,6 +104,7 @@ function karyaPublik(r, { gambar, me, liked, model3d } = {}) {
     o.alasan = r.alasan;
     o.dibuat = r.dibuat;
     o.milik = me.email === r.author_email;
+    if (o.milik) o.ada_model = !!r.ada_model;
   }
   if (liked !== undefined) o.disukai = !!liked;
   if (model3d) o.model3d = '/api/karya/' + r.id + '/model3d';
@@ -445,7 +446,8 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
     }
 
     if (parts[2] === 'model' && parts.length === 3 && method !== 'POST') {
-      if (!k.ada_model || !(k.boleh_unduh || own || (me && me.admin))) return fail(404, 'Model tidak tersedia untuk diunduh.');
+      // Tanpa izin, berkas hanya untuk pengunggahnya sendiri. Admin pun tidak dikecualikan.
+      if (!k.ada_model || !(k.boleh_unduh || own)) return fail(404, 'Model tidak tersedia untuk diunduh.');
       if (!me) return fail(401, 'Masuk dulu untuk mengunduh model.');
       const f = await store.get('k/' + id + '/model');
       if (!f) return fail(404, 'Model tidak ditemukan.');
@@ -496,11 +498,25 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       const kategori = b.kategori === undefined ? k.kategori : b.kategori;
       const tags = b.tags === undefined ? k.tags : bersihTags(b.tags).join(',');
       const lantai = b.lantai === undefined ? k.lantai : bersihLantai(b.lantai);
+      // Izin unduh adalah keputusan pengunggah: admin tidak bisa menyalakan atau mematikannya untuk orang lain.
+      let boleh = k.boleh_unduh ? 1 : 0;
+      if (b.boleh_unduh !== undefined) {
+        if (!own) return fail(403, 'Hanya pemilik karya yang bisa mengubah izin unduh.');
+        if (typeof b.boleh_unduh !== 'boolean') return fail(400, 'Izin unduh tidak valid.');
+        if (b.boleh_unduh && !k.ada_model) return fail(400, 'Berkas model tidak tersimpan untuk karya ini. Kirim ulang karya dengan izin unduh untuk membagikannya.');
+        boleh = b.boleh_unduh ? 1 : 0;
+      }
+      const isiBerubah = judul !== k.judul || deskripsi !== k.deskripsi || kategori !== k.kategori || tags !== k.tags || lantai !== k.lantai;
+      if (!isiBerubah && b.boleh_unduh !== undefined) {
+        // Hanya izin unduh: langsung berlaku, tidak perlu ditinjau ulang.
+        await db.prepare('UPDATE karya SET boleh_unduh = ? WHERE id = ?').bind(boleh, id).run();
+        return ok({ ok: true, id, status: k.status });
+      }
       // Admin: status tetap. Pemilik biasa: ditinjau ulang, supaya isi yang sudah disetujui
       // tidak bisa diganti diam-diam tanpa moderasi.
       const status = me.admin ? k.status : 'pending';
-      await db.prepare('UPDATE karya SET judul = ?, deskripsi = ?, kategori = ?, tags = ?, lantai = ?, status = ?, alasan = ?, ditinjau = ?, peninjau = ? WHERE id = ?')
-        .bind(judul, deskripsi, kategori, tags, lantai, status, me.admin ? k.alasan : '', me.admin ? t : k.ditinjau, me.admin ? me.email : k.peninjau, id).run();
+      await db.prepare('UPDATE karya SET judul = ?, deskripsi = ?, kategori = ?, tags = ?, lantai = ?, boleh_unduh = ?, status = ?, alasan = ?, ditinjau = ?, peninjau = ? WHERE id = ?')
+        .bind(judul, deskripsi, kategori, tags, lantai, boleh, status, me.admin ? k.alasan : '', me.admin ? t : k.ditinjau, me.admin ? me.email : k.peninjau, id).run();
       if (k.status === 'approved' && status !== 'approved') await purgeCache(url.origin, id, db);
       return ok({ ok: true, id, status });
     }
