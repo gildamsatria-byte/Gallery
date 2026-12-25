@@ -21,9 +21,10 @@ dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
 5. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
    sudah tayang, atau **Hapus permanen**. Pemilik melihat status dan alasan di `/saya`, dan bisa menghapus
    karyanya sendiri kapan saja.
-6. Judul, keterangan, kategori, tag, dan jumlah lantai bisa diubah dari halaman karya (tombol **Ubah judul &
-   keterangan**, atau **Ubah** di `/saya`). Perubahan oleh admin langsung berlaku. Perubahan oleh pemilik biasa
+6. Judul, keterangan, kategori, tag, dan jumlah lantai bisa diubah dari halaman karya (tombol **Ubah karya &
+   izin unduh**, atau **Ubah** di `/saya`). Perubahan oleh admin langsung berlaku. Perubahan oleh pemilik biasa
    mengembalikan karya ke **Menunggu moderasi**. Karya yang diturunkan hanya bisa diubah admin.
+   Izin unduh model hanya bisa diubah pengunggahnya dan langsung berlaku tanpa moderasi ulang.
 
 Batas: 10 kiriman per pengguna per 24 jam, maksimal 5 yang menunggu moderasi, 16 gambar per karya,
 1,9 MB per gambar. Gambar dicek dari isi berkasnya (JPEG/PNG/WebP saja). Email pengirim tidak pernah
