@@ -13,7 +13,7 @@
 //   POST /api/kirim                  kirim karya baru (multipart), status awal "pending"
 //   GET  /api/saya                   karya milik sendiri beserta statusnya
 //   POST /api/karya/:id/suka         suka / batal suka
-//   POST /api/karya/:id/ubah         ubah judul, keterangan, kategori, tag, jumlah lantai (pemilik atau admin)
+//   POST /api/karya/:id/ubah         ubah judul, keterangan, nama tampil, kategori, tag, jumlah lantai (pemilik atau admin)
 //   POST /api/karya/:id/hapus        hapus karya sendiri (admin: karya siapa pun)
 // Admin (email di GALERI_ADMINS):
 //   GET  /api/moderasi?status=pending|approved|rejected|removed
@@ -484,11 +484,15 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       const kategori = b.kategori === undefined ? k.kategori : b.kategori;
       const tags = b.tags === undefined ? k.tags : bersihTags(b.tags).join(',');
       const lantai = b.lantai === undefined ? k.lantai : bersihLantai(b.lantai);
+      // Nama tampil hanya boleh diganti pemiliknya sendiri; admin tidak bisa mengganti nama desainer lain.
+      const nama = b.nama_tampil === undefined ? k.author_name : clean(b.nama_tampil, 60);
+      if (nama !== k.author_name && !own) return fail(403, 'Nama yang ditampilkan hanya bisa diubah oleh pemilik karya.');
+      if (!nama) return fail(400, 'Nama yang ditampilkan tidak boleh kosong.');
       // Admin: status tetap. Pemilik biasa: ditinjau ulang, supaya isi yang sudah disetujui
       // tidak bisa diganti diam-diam tanpa moderasi.
       const status = me.admin ? k.status : 'pending';
-      await db.prepare('UPDATE karya SET judul = ?, deskripsi = ?, kategori = ?, tags = ?, lantai = ?, status = ?, alasan = ?, ditinjau = ?, peninjau = ? WHERE id = ?')
-        .bind(judul, deskripsi, kategori, tags, lantai, status, me.admin ? k.alasan : '', me.admin ? t : k.ditinjau, me.admin ? me.email : k.peninjau, id).run();
+      await db.prepare('UPDATE karya SET judul = ?, author_name = ?, deskripsi = ?, kategori = ?, tags = ?, lantai = ?, status = ?, alasan = ?, ditinjau = ?, peninjau = ? WHERE id = ?')
+        .bind(judul, nama, deskripsi, kategori, tags, lantai, status, me.admin ? k.alasan : '', me.admin ? t : k.ditinjau, me.admin ? me.email : k.peninjau, id).run();
       if (k.status === 'approved' && status !== 'approved') await purgeCache(url.origin, id, db);
       return ok({ ok: true, id, status });
     }

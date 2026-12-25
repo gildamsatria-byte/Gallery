@@ -133,6 +133,7 @@
     kat.value = k.kategori;
     var lantai = h('input', { type: 'number', id: 'u-lantai', min: 0, max: 200, step: 1, value: String(k.lantai || 0) });
     var tags = h('input', { type: 'text', id: 'u-tags', value: k.tags.join(', ') });
+    var nama = k.milik ? h('input', { type: 'text', id: 'u-nama', maxlength: 60, value: k.penulis.nama }) : null;
     var err = h('div', { class: 'err', role: 'alert' });
     var simpan = h('button', { type: 'submit', class: 'btn sm primary', text: 'Simpan' });
     function field(id, label, el, ket) { return h('div', { class: 'field' }, [h('label', { for: id, text: label }), el, ket ? h('small', { text: ket }) : null]); }
@@ -142,6 +143,7 @@
       field('u-kat', 'Kategori', kat),
       field('u-lantai', 'Jumlah lantai', lantai, 'Mezanin dan loteng tidak dihitung sebagai lantai.'),
       field('u-tags', 'Tag', tags, 'Pisahkan dengan koma, maksimal 6.'),
+      nama ? field('u-nama', 'Nama yang ditampilkan', nama) : null,
       me && me.admin ? null : h('p', { class: 'muted', style: 'font-size:13px;margin:0 0 10px', text: 'Setelah diubah, karya ditinjau moderator lagi sebelum tampil.' }),
       h('div', { class: 'actions' }, [simpan, h('button', { type: 'button', class: 'btn sm', text: 'Batal', onclick: batal })]),
       err,
@@ -150,9 +152,11 @@
       ev.preventDefault();
       err.textContent = '';
       if (judul.value.trim().length < 3) { err.textContent = 'Judul minimal 3 huruf.'; judul.focus(); return; }
+      if (nama && !nama.value.trim()) { err.textContent = 'Nama yang ditampilkan tidak boleh kosong.'; nama.focus(); return; }
       simpan.disabled = true;
       G.api('karya/' + encodeURIComponent(k.id) + '/ubah', { json: {
         judul: judul.value.trim(), deskripsi: desk.value.trim(), kategori: kat.value, lantai: +lantai.value || 0,
+        nama_tampil: nama ? nama.value.trim() : undefined,
         tags: tags.value.split(/[,#]/).map(function (t) { return t.trim(); }).filter(Boolean),
       } }).then(function () { history.replaceState(null, '', location.pathname + location.search); location.reload(); })
         .catch(function (e) { err.textContent = e.message; simpan.disabled = false; });

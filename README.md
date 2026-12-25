@@ -21,7 +21,7 @@ dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
 5. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
    sudah tayang, atau **Hapus permanen**. Pemilik melihat status dan alasan di `/saya`, dan bisa menghapus
    karyanya sendiri kapan saja.
-6. Judul, keterangan, kategori, tag, dan jumlah lantai bisa diubah dari halaman karya (tombol **Ubah judul &
+6. Judul, keterangan, kategori, tag, jumlah lantai, dan nama tampil (khusus pemilik) bisa diubah dari halaman karya (tombol **Ubah judul &
    keterangan**, atau **Ubah** di `/saya`). Perubahan oleh admin langsung berlaku. Perubahan oleh pemilik biasa
    mengembalikan karya ke **Menunggu moderasi**. Karya yang diturunkan hanya bisa diubah admin.
 
