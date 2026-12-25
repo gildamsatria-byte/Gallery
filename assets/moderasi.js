@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var h = G.h, main = document.getElementById('main');
+  var lapor = G.param('status') === 'laporan';
   var st = ['pending', 'approved', 'rejected', 'removed'].indexOf(G.param('status')) >= 0 ? G.param('status') : 'pending';
   G.header('moderasi');
   var page = h('div', { class: 'page' }, [h('h1', { text: 'Moderasi' }), h('p', { class: 'lead', text: 'Karya baru tampil di galeri hanya setelah disetujui di sini.' })]);
@@ -15,13 +16,43 @@
     if (!me.admin) { list.appendChild(h('div', { class: 'panel', text: 'Akun ini bukan admin galeri.' })); return; }
     G.api('moderasi?status=' + st).then(function (j) {
       ['pending', 'approved', 'rejected', 'removed'].forEach(function (s) {
-        var a = h('a', { class: 'chip' + (s === st ? ' on' : ''), href: '/moderasi?status=' + s }, [G.STATUS[s] + ' (' + ((j.jumlah && j.jumlah[s]) || 0) + ')']);
+        var a = h('a', { class: 'chip' + (s === st && !lapor ? ' on' : ''), href: '/moderasi?status=' + s }, [G.STATUS[s] + ' (' + ((j.jumlah && j.jumlah[s]) || 0) + ')']);
         tabs.appendChild(a);
+      });
+      tabs.appendChild(h('a', { class: 'chip' + (lapor ? ' on' : ''), href: '/moderasi?status=laporan' }, ['Laporan pesan (' + (j.laporan || 0) + ')']));
+      if (lapor) return G.api('laporan').then(function (x) {
+        if (!x.laporan.length) list.appendChild(h('div', { class: 'panel muted', text: 'Belum ada laporan pesan.' }));
+        x.laporan.forEach(function (l) { list.appendChild(kartuLaporan(l)); });
       });
       if (!j.karya.length) { list.appendChild(h('div', { class: 'panel muted', text: st === 'pending' ? 'Tidak ada karya yang menunggu moderasi.' : 'Kosong.' })); return; }
       j.karya.forEach(function (k) { list.appendChild(card(k)); });
     }).catch(function (e) { list.appendChild(h('div', { class: 'panel err', text: e.message })); });
   });
+
+  /** Laporan percakapan: hanya salinan pesan yang dilampirkan pelapor yang terlihat di sini. */
+  function kartuLaporan(l) {
+    var msg = h('div', { class: 'err', role: 'status' });
+    function b(label, cls, aksi) {
+      var x = h('button', { type: 'button', class: 'btn sm ' + cls, text: label, onclick: function () {
+        x.disabled = true; msg.textContent = '';
+        G.api('laporan/' + encodeURIComponent(l.id), { json: { aksi: aksi } }).then(function () { location.reload(); }).catch(function (e) { msg.textContent = e.message; x.disabled = false; });
+      } });
+      return x;
+    }
+    return h('div', { class: 'mod' }, [
+      h('div', {}, [
+        h('h3', { style: 'margin:0 0 2px', text: l.pelapor + ' melaporkan ' + l.terlapor }),
+        h('div', { class: 'muted', style: 'font-size:13px', text: 'Karya "' + l.judul + '" · ' + G.waktu(l.dibuat) + (l.status === 'baru' ? ' · belum ditinjau' : ' · selesai') + (l.dilarang ? ' · terlapor dilarang mengirim pesan' : '') }),
+      ]),
+      h('p', { style: 'margin:0' }, [h('b', { text: 'Alasan: ' }), l.alasan]),
+      h('div', { class: 'obrolan' }, l.pesan.map(function (m) { return h('div', { class: 'gelembung' + (m.pelapor ? ' saya' : '') }, [h('p', { text: m.isi }), h('small', { text: (m.pelapor ? l.pelapor : l.terlapor) + ' · ' + G.waktu(m.dibuat) })]); })),
+      h('div', { class: 'actions' }, [
+        l.dilarang ? b('Izinkan mengirim pesan lagi', '', 'pulihkan') : b('Larang terlapor mengirim pesan', 'danger', 'larang'),
+        l.status === 'baru' ? b('Tandai selesai', 'ok', 'selesai') : null,
+      ]),
+      msg,
+    ]);
+  }
 
   function card(k) {
     var alasan = h('textarea', { placeholder: 'Alasan (dikirim ke pemilik karya saat ditolak atau diturunkan)', maxlength: 300 });

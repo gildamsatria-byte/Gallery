@@ -6,6 +6,7 @@ Allow: /api/karya/*/gambar/
 Disallow: /api/
 Disallow: /kirim
 Disallow: /saya
+Disallow: /pesan
 Disallow: /moderasi
 
 # Mesin pencari dan asisten AI disebut satu per satu supaya jelas diizinkan (aturannya sama dengan di atas).
@@ -31,6 +32,7 @@ Allow: /api/karya/*/gambar/
 Disallow: /api/
 Disallow: /kirim
 Disallow: /saya
+Disallow: /pesan
 Disallow: /moderasi
 
 Sitemap: https://galeri.octonaut.id/sitemap.xml

@@ -14,16 +14,23 @@
 //   GET  /api/saya                   karya milik sendiri beserta statusnya
 //   POST /api/karya/:id/suka         suka / batal suka
 //   POST /api/karya/:id/ubah         ubah judul, keterangan, kategori, tag, jumlah lantai (pemilik atau admin); izin unduh model (hanya pemilik)
+//   POST /api/karya/:id/hubungi      kirim pesan ke pemilik karya { isi }
+//   GET  /api/pesan                  daftar percakapan sendiri; /api/pesan/jumlah = pesan belum dibaca
+//   GET  /api/pesan/:id              isi satu percakapan (hanya dua pihaknya); POST = balas { isi }
+//   POST /api/pesan/:id/baca | /blokir | /lapor
 //   POST /api/karya/:id/hapus        hapus karya sendiri (admin: karya siapa pun)
 // Admin (email di GALERI_ADMINS):
 //   GET  /api/moderasi?status=pending|approved|rejected|removed
 //   POST /api/moderasi/:id           { aksi: setujui | tolak | turunkan, alasan }
+//   GET  /api/laporan                laporan percakapan beserta salinan pesan dari pelapor
+//   POST /api/laporan/:id            { aksi: selesai | larang | pulihkan }
 
 import { readSession, signSession, sessionCookie, verifyGoogleIdToken, isAllowed, secretReady, DEFAULT_CLIENT_ID } from '../_lib/auth.js';
 import { allow } from '../_lib/ratelimit.js';
 import { securityHeaders } from '../_lib/headers.js';
 import { ensureSchema, sessionSecret } from '../_lib/db.js';
 import { makeStore, sniffImage, imageSize, MAX_BLOB } from '../_lib/store.js';
+import { rutePesan } from '../_lib/pesan.js';
 
 export const CSRF_VALUE = 'galeri';
 const APP_NAME = 'Galeri';
@@ -313,7 +320,7 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       await db.batch([
         db.prepare(`INSERT INTO karya (id, author_email, author_id, author_name, judul, deskripsi, kategori, tags, lantai, luas, status, boleh_unduh, ada_model, sampul, dibuat)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`)
-          .bind(id, me.email, aid, clean(meta.nama_tampil || me.name || me.email.split('@')[0], 60), judul, deskripsi, kategori, tags.join(','), lantai, luas, boleh ? 1 : 0, model ? 1 : 0, sampulIdx, t),
+          .bind(id, me.email, aid, clean(meta.nama_tampil || me.name || 'Pengguna galeri', 60), judul, deskripsi, kategori, tags.join(','), lantai, luas, boleh ? 1 : 0, model ? 1 : 0, sampulIdx, t),
         ...files.map((f) => db.prepare('INSERT INTO gambar (karya_id, idx, jenis, label, kunci, tipe, w, h) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, f.idx, f.jenis, f.label, f.kunci, f.tipe, f.w, f.h)),
         ...(mesh ? [db.prepare('INSERT INTO model3d (karya_id, kunci, ukuran) VALUES (?, ?, ?)').bind(id, 'k/' + id + '/model3d', mesh.byteLength)] : []),
       ]);
@@ -345,6 +352,7 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       const counts = (await db.prepare('SELECT status, COUNT(*) AS n FROM karya GROUP BY status').all()).results || [];
       return ok({
         status: st,
+        laporan: (await db.prepare("SELECT COUNT(*) AS n FROM laporan WHERE status = 'baru'").first()).n,
         jumlah: Object.fromEntries(counts.map((c) => [c.status, c.n])),
         karya: rows.map((r) => Object.assign(karyaPublik(r, { me, gambar: gs.filter((g) => g.karya_id === r.id) }), { email: r.author_email, peninjau: r.peninjau, ditinjau: r.ditinjau || null })),
       });
@@ -366,6 +374,10 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
     }
     return fail(404, 'Rute tidak dikenal.');
   }
+
+  /* ----- pesan ke pemilik karya ----- */
+  const pesan = await rutePesan({ db, me, parts, method, t, ok, fail, readJson, allow, clean, newId, canRead });
+  if (pesan) return pesan;
 
   /* ----- satu karya ----- */
   if (r0 === 'karya' && parts.length >= 2) {
