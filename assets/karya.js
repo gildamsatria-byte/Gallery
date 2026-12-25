@@ -82,7 +82,7 @@
     var ubah = null;
     if ((k.milik && k.status !== 'removed') || (me && me.admin)) {
       ubah = h('div', {});
-      ubah.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Ubah judul & keterangan', onclick: bukaUbah }));
+      ubah.appendChild(h('button', { type: 'button', class: 'btn sm', text: k.milik ? 'Ubah karya & izin unduh' : 'Ubah judul & keterangan', onclick: bukaUbah }));
     }
     function bukaUbah() {
       var f = formUbah(k, me, function () { ubah.replaceChild(tombol, f); });
@@ -124,7 +124,7 @@
     if (ubah && location.hash === '#ubah') bukaUbah();
   }
 
-  /** Formulir ubah karya (pemilik atau admin). */
+  /** Formulir ubah karya (pemilik atau admin). Izin unduh model hanya untuk pemilik. */
   function formUbah(k, me, batal) {
     var judul = h('input', { type: 'text', id: 'u-judul', maxlength: 80, required: true, value: k.judul });
     var desk = h('textarea', { id: 'u-desk', maxlength: 1000, rows: 6 });
@@ -133,6 +133,7 @@
     kat.value = k.kategori;
     var lantai = h('input', { type: 'number', id: 'u-lantai', min: 0, max: 200, step: 1, value: String(k.lantai || 0) });
     var tags = h('input', { type: 'text', id: 'u-tags', value: k.tags.join(', ') });
+    var unduh = k.milik ? h('input', { type: 'checkbox', id: 'u-unduh', checked: k.unduh, disabled: !k.ada_model }) : null;
     var err = h('div', { class: 'err', role: 'alert' });
     var simpan = h('button', { type: 'submit', class: 'btn sm primary', text: 'Simpan' });
     function field(id, label, el, ket) { return h('div', { class: 'field' }, [h('label', { for: id, text: label }), el, ket ? h('small', { text: ket }) : null]); }
@@ -142,7 +143,9 @@
       field('u-kat', 'Kategori', kat),
       field('u-lantai', 'Jumlah lantai', lantai, 'Mezanin dan loteng tidak dihitung sebagai lantai.'),
       field('u-tags', 'Tag', tags, 'Pisahkan dengan koma, maksimal 6.'),
-      me && me.admin ? null : h('p', { class: 'muted', style: 'font-size:13px;margin:0 0 10px', text: 'Setelah diubah, karya ditinjau moderator lagi sebelum tampil.' }),
+      unduh ? h('label', { class: 'check' }, [unduh, h('span', {}, ['Izinkan pengguna lain yang sudah masuk mengunduh model LiteBIM ini.',
+        h('small', { class: 'muted', style: 'display:block', text: k.ada_model ? 'Bila dimatikan, hanya Anda yang bisa mengunduh berkasnya.' : 'Berkas model tidak tersimpan karena karya dikirim tanpa izin unduh. Kirim ulang dari LiteBIM bila ingin membagikannya.' })])]) : null,
+      me && me.admin ? null : h('p', { class: 'muted', style: 'font-size:13px;margin:0 0 10px', text: 'Setelah isinya diubah, karya ditinjau moderator lagi sebelum tampil. Mengubah izin unduh saja langsung berlaku.' }),
       h('div', { class: 'actions' }, [simpan, h('button', { type: 'button', class: 'btn sm', text: 'Batal', onclick: batal })]),
       err,
     ]);
@@ -151,10 +154,12 @@
       err.textContent = '';
       if (judul.value.trim().length < 3) { err.textContent = 'Judul minimal 3 huruf.'; judul.focus(); return; }
       simpan.disabled = true;
-      G.api('karya/' + encodeURIComponent(k.id) + '/ubah', { json: {
+      var isi = {
         judul: judul.value.trim(), deskripsi: desk.value.trim(), kategori: kat.value, lantai: +lantai.value || 0,
         tags: tags.value.split(/[,#]/).map(function (t) { return t.trim(); }).filter(Boolean),
-      } }).then(function () { history.replaceState(null, '', location.pathname + location.search); location.reload(); })
+      };
+      if (unduh && k.ada_model) isi.boleh_unduh = unduh.checked;
+      G.api('karya/' + encodeURIComponent(k.id) + '/ubah', { json: isi }).then(function () { history.replaceState(null, '', location.pathname + location.search); location.reload(); })
         .catch(function (e) { err.textContent = e.message; simpan.disabled = false; });
     });
     return f;

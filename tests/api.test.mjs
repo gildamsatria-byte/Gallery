@@ -235,6 +235,47 @@ test('model: hanya bila diizinkan, butuh login, dikirim sebagai unduhan', async 
   assert.equal((await call('karya/' + id2 + '/model', { cookie: c })).status, 404);
 });
 
+test('izin unduh: hanya pemilik yang mengubah, langsung berlaku pada berkasnya', async () => {
+  const gz = Uint8Array.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3, 1, 2, 3]);
+  const c = await cookieFor('budi@example.com');
+  const adm = await cookieFor('admin@example.com');
+  const lain = await cookieFor('x@example.com');
+  const id = (await call('kirim', { form: kiriman({}, { model: gz }), cookie: c })).json.id;
+  await call('moderasi/' + id, { json: { aksi: 'setujui' }, cookie: adm });
+  const ubah = (json, cookie) => call('karya/' + id + '/ubah', { json, cookie });
+  const model = async (cookie) => (await call('karya/' + id + '/model', { cookie })).status;
+
+  // mati: tautan langsung ditolak untuk siapa pun selain pemilik, dan karya tetap tayang
+  const r = await ubah({ judul: 'Rumah Tropis 2 Lantai', boleh_unduh: false }, c);
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.status, 'approved');
+  assert.equal((await call('karya/' + id)).json.karya.unduh, false);
+  assert.equal((await call('karya/' + id)).json.karya.ada_model, undefined);
+  assert.equal((await call('karya/' + id, { cookie: c })).json.karya.ada_model, true);
+  assert.equal(await model(), 404);
+  assert.equal(await model(lain), 404);
+  assert.equal(await model(adm), 404);
+  assert.equal(await model(c), 200);
+
+  // orang lain dan admin tidak bisa menyalakannya; ubah isi tidak mengubah izin
+  assert.equal((await ubah({ boleh_unduh: true }, lain)).status, 403);
+  assert.equal((await ubah({ boleh_unduh: true }, adm)).status, 403);
+  assert.equal((await ubah({ boleh_unduh: 1 }, c)).status, 400);
+  assert.equal((await ubah({ judul: 'Judul Admin' }, adm)).status, 200);
+  assert.equal(await model(lain), 404);
+
+  // nyala lagi oleh pemilik; mengganti isi sekaligus tetap ditinjau ulang
+  assert.equal((await ubah({ boleh_unduh: true }, c)).json.status, 'approved');
+  assert.equal(await model(lain), 200);
+  assert.equal((await ubah({ judul: 'Judul Baru', boleh_unduh: false }, c)).json.status, 'pending');
+  await call('moderasi/' + id, { json: { aksi: 'setujui' }, cookie: adm });
+  assert.equal(await model(lain), 404);
+
+  // karya yang dikirim tanpa izin tidak punya berkas untuk dibagikan
+  const id2 = await kirimDanSetujui('budi@example.com');
+  assert.equal((await call('karya/' + id2 + '/ubah', { json: { boleh_unduh: true }, cookie: c })).status, 400);
+});
+
 test('hapus: pemilik dan admin saja, berkas ikut terhapus', async () => {
   const id = await kirimDanSetujui();
   assert.equal((await call('karya/' + id + '/hapus', { json: {}, cookie: await cookieFor('orang@lain.com') })).status, 403);
