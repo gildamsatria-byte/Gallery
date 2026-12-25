@@ -344,3 +344,15 @@ test('ubah: hak akses dan validasi', async () => {
   assert.equal((await u({ judul: 'Diganti' }, c)).status, 403);
   assert.equal((await u({ judul: 'Diganti' }, adm)).json.status, 'removed');
 });
+
+test('ubah nama tampil: hanya pemilik, tidak boleh kosong', async () => {
+  const id = await kirimDanSetujui('admin@example.com');
+  const adm = await cookieFor('admin@example.com');
+  const u = (i, nama_tampil) => call('karya/' + i + '/ubah', { json: { nama_tampil }, cookie: adm });
+  assert.equal((await u(id, '  ')).status, 400);
+  assert.equal((await u(id, 'Studio Baru')).json.status, 'approved');
+  assert.equal((await call('karya/' + id)).json.karya.penulis.nama, 'Studio Baru');
+  const lain = await kirimDanSetujui('sari@example.com');
+  assert.equal((await u(lain, 'Bukan Sari')).status, 403); // admin bukan pemilik
+  assert.equal((await call('karya/' + lain)).json.karya.penulis.nama, 'Budi');
+});
