@@ -13,6 +13,7 @@
 //   POST /api/kirim                  kirim karya baru (multipart), status awal "pending"
 //   GET  /api/saya                   karya milik sendiri beserta statusnya
 //   POST /api/karya/:id/suka         suka / batal suka
+//   POST /api/karya/:id/ubah         ubah judul, keterangan, kategori, tag, jumlah lantai (pemilik atau admin)
 //   POST /api/karya/:id/hapus        hapus karya sendiri (admin: karya siapa pun)
 // Admin (email di GALERI_ADMINS):
 //   GET  /api/moderasi?status=pending|approved|rejected|removed
@@ -70,6 +71,11 @@ async function authorId(email, env) {
 }
 
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
+
+const bersihTags = (v) => (Array.isArray(v) ? v : [])
+  .map((x) => clean(x, 24).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, ''))
+  .filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6);
+const bersihLantai = (v) => Math.max(0, Math.min(200, Math.round(+v || 0)));
 
 function karyaPublik(r, { gambar, me, liked, model3d } = {}) {
   const o = {
@@ -254,10 +260,8 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
     if (judul.length < 3) return fail(400, 'Judul minimal 3 huruf.');
     const deskripsi = clean(meta.deskripsi, 1000);
     const kategori = KATEGORI.includes(meta.kategori) ? meta.kategori : 'lainnya';
-    const tags = (Array.isArray(meta.tags) ? meta.tags : [])
-      .map((x) => clean(x, 24).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, ''))
-      .filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6);
-    const lantai = Math.max(0, Math.min(200, Math.round(+meta.lantai || 0)));
+    const tags = bersihTags(meta.tags);
+    const lantai = bersihLantai(meta.lantai);
     const luas = Math.max(0, Math.min(1e6, Math.round((+meta.luas || 0) * 10) / 10));
     const daftar = Array.isArray(meta.gambar) ? meta.gambar : [];
     if (!daftar.length) return fail(400, 'Kiriman harus berisi minimal satu gambar.');
@@ -463,6 +467,30 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
       }
       const n = await db.prepare('SELECT suka FROM karya WHERE id = ?').bind(id).first();
       return ok({ ok: true, disukai: !ada, suka: n ? n.suka : 0 });
+    }
+
+    if (parts[2] === 'ubah' && parts.length === 3 && method === 'POST') {
+      const nl = needLogin(); if (nl) return nl;
+      if (!own && !me.admin) return fail(403, 'Hanya pemilik atau admin yang bisa mengubah karya ini.');
+      if (!me.admin && k.status === 'removed') return fail(403, 'Karya yang diturunkan moderator tidak bisa diubah.');
+      if (!allow('ubah|' + me.email, { limit: 60, windowMs: 10 * 60 * 1000, now })) return fail(429, 'Terlalu cepat. Coba lagi sebentar lagi.');
+      let b;
+      try { b = await readJson(); } catch (e) { return fail(e.status || 400, 'Format permintaan tidak valid.'); }
+      // Kolom yang tidak dikirim tidak diubah.
+      const judul = b.judul === undefined ? k.judul : clean(b.judul, 80);
+      if (judul.length < 3) return fail(400, 'Judul minimal 3 huruf.');
+      const deskripsi = b.deskripsi === undefined ? k.deskripsi : clean(b.deskripsi, 1000);
+      if (b.kategori !== undefined && !KATEGORI.includes(b.kategori)) return fail(400, 'Kategori tidak dikenal.');
+      const kategori = b.kategori === undefined ? k.kategori : b.kategori;
+      const tags = b.tags === undefined ? k.tags : bersihTags(b.tags).join(',');
+      const lantai = b.lantai === undefined ? k.lantai : bersihLantai(b.lantai);
+      // Admin: status tetap. Pemilik biasa: ditinjau ulang, supaya isi yang sudah disetujui
+      // tidak bisa diganti diam-diam tanpa moderasi.
+      const status = me.admin ? k.status : 'pending';
+      await db.prepare('UPDATE karya SET judul = ?, deskripsi = ?, kategori = ?, tags = ?, lantai = ?, status = ?, alasan = ?, ditinjau = ?, peninjau = ? WHERE id = ?')
+        .bind(judul, deskripsi, kategori, tags, lantai, status, me.admin ? k.alasan : '', me.admin ? t : k.ditinjau, me.admin ? me.email : k.peninjau, id).run();
+      if (k.status === 'approved' && status !== 'approved') await purgeCache(url.origin, id, db);
+      return ok({ ok: true, id, status });
     }
 
     if (parts[2] === 'hapus' && parts.length === 3 && method === 'POST') {

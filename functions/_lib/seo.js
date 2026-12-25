@@ -68,15 +68,17 @@ export function altGambar(g, judul) {
   return (pref ? pref + ' ' : '') + judul;
 }
 
-/** Ringkasan karya satu kalimat untuk meta description. */
+const RINGKAS_BAKU = ', lengkap dengan model 3D, denah tiap lantai, dan tampak.';
+
+/** Ringkasan karya untuk meta description. */
 export function ringkasKarya(k) {
   const bagian = [];
   if (k.lantai) bagian.push(k.lantai + ' lantai');
   if (k.luas) bagian.push('luas ' + angka(k.luas) + ' m²');
   const jenis = k.kategori === 'rumah' ? 'denah rumah tinggal' : 'denah dan desain ' + (KATEGORI[k.kategori] || 'bangunan').toLowerCase();
-  let s = k.judul + ': ' + jenis + (bagian.length ? ' ' + bagian.join(', ') : '') + ', lengkap dengan model 3D, denah tiap lantai, dan tampak.';
-  if (k.deskripsi) s += ' ' + k.deskripsi;
-  return potong(s, 158);
+  const s = k.judul + ': ' + jenis + (bagian.length ? ' ' + bagian.join(', ') : '');
+  // Keterangan dari desainer lebih berguna di hasil pencarian daripada kalimat baku yang sama di semua karya.
+  return potong(k.deskripsi ? s + '. ' + k.deskripsi : s + RINGKAS_BAKU, 158);
 }
 
 function headHtml({ title, description, canonical, robots, ogType = 'website', image, ld }) {
@@ -235,7 +237,7 @@ export async function seoKarya(url, env) {
   const canonical = karyaUrl(k.id);
   const isRumah = k.kategori === 'rumah';
   const judulDenah = /denah/i.test(k.judul) ? k.judul : 'Denah ' + k.judul;
-  const title = judulDenah + ': 3D & Tampak | Galeri Octopus';
+  const title = judulDenah + ' | Galeri Octopus';
   const description = ringkasKarya(k);
   const sampul = gs.find((g) => g.idx === k.sampul) || gs[0];
   const image = sampul ? { url: gambarUrl(k.id, sampul.idx), w: sampul.w, h: sampul.h, alt: altGambar(sampul, k.judul) } : null;
@@ -278,7 +280,8 @@ export async function seoKarya(url, env) {
   const body = [
     '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">' + esc(BERANDA.h1) + '</a> › <a href="/?kategori=' + esc(k.kategori) + '">' + esc(isRumah ? 'Denah Rumah Tinggal' : 'Desain ' + katLabel) + '</a></nav>',
     '<article class="page"><h1>' + esc(k.judul) + '</h1>',
-    '<p class="lead">' + esc(description) + '</p>',
+    '<p class="lead">' + esc(ringkasKarya({ ...k, deskripsi: '' })) + '</p>',
+    k.deskripsi ? '<p class="desc">' + esc(k.deskripsi) + '</p>' : '',
     '<dl class="facts">' + facts.map((f) => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>').join('') + '</dl>',
     gs.map((g) => '<figure><img src="/api/karya/' + esc(k.id) + '/gambar/' + g.idx + '" alt="' + esc(altGambar(g, k.judul)) + '"' +
       (g.w && g.h ? ' width="' + g.w + '" height="' + g.h + '"' : '') + ' loading="lazy" decoding="async"><figcaption>' + esc(g.label || JENIS[g.jenis] || '') + '</figcaption></figure>').join(''),

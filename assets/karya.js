@@ -7,7 +7,7 @@
 
   function show(k, me) {
     var judulDenah = /denah/i.test(k.judul) ? k.judul : 'Denah ' + k.judul;
-    document.title = judulDenah + ': 3D & Tampak | Galeri Octopus';
+    document.title = judulDenah + ' | Galeri Octopus';
     // Teks alt: "Denah Lantai 1 Rumah Tipe 36", "Model 3D Rumah Tipe 36" (sama dengan versi server)
     function alt(g) { var l = g.jenis === '3d' ? 'Model 3D' : (g.label || G.JENIS[g.jenis] || ''); return (l ? l + ' ' : '') + k.judul; }
     var gambar = k.gambar || [];
@@ -79,6 +79,17 @@
         ? h('a', { class: 'btn sm', href: '/api/karya/' + encodeURIComponent(k.id) + '/model', text: 'Unduh model LiteBIM' })
         : h('span', { class: 'muted', style: 'font-size:13px', text: 'Masuk untuk mengunduh model LiteBIM.' }));
     }
+    var ubah = null;
+    if ((k.milik && k.status !== 'removed') || (me && me.admin)) {
+      ubah = h('div', {});
+      ubah.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Ubah judul & keterangan', onclick: bukaUbah }));
+    }
+    function bukaUbah() {
+      var f = formUbah(k, me, function () { ubah.replaceChild(tombol, f); });
+      var tombol = ubah.firstChild;
+      ubah.replaceChild(f, tombol);
+      f.querySelector('input').focus();
+    }
     var side = h('aside', { class: 'side' }, [
       k.status && k.status !== 'approved' ? h('div', { class: 'notice ' + k.status }, [h('b', { text: G.STATUS[k.status] }), k.alasan ? ': ' + k.alasan : '', k.status === 'pending' ? '. Hanya Anda dan moderator yang bisa melihat halaman ini.' : '']) : null,
       h('h1', { text: k.judul }),
@@ -93,6 +104,7 @@
       k.deskripsi ? h('p', { class: 'desc', text: k.deskripsi }) : null,
       k.tags.length ? h('div', { class: 'tags' }, k.tags.map(function (t) { return h('a', { href: '/?q=' + encodeURIComponent(t), text: '#' + t }); })) : null,
       h('p', { class: 'muted', style: 'font-size:13px;margin:0' }, ['Dibuat dengan ', h('a', { href: 'https://litebim.octonaut.id', text: 'LiteBIM' }), '.']),
+      ubah,
       k.milik || (me && me.admin) ? h('button', { class: 'btn sm danger', type: 'button', text: k.milik ? 'Hapus karya saya' : 'Hapus (admin)', onclick: function (ev) {
         var b = ev.currentTarget;
         if (b.dataset.yakin !== '1') { b.dataset.yakin = '1'; b.textContent = 'Klik lagi untuk menghapus permanen'; return; }
@@ -109,6 +121,43 @@
     main.appendChild(crumbs);
     main.appendChild(h('div', { class: 'detail' }, [h('section', { class: 'viewer', 'aria-label': 'Gambar karya' }, [tabs, stage, cap, thumbs]), side]));
     if (gambar.length) pick(0);
+    if (ubah && location.hash === '#ubah') bukaUbah();
+  }
+
+  /** Formulir ubah karya (pemilik atau admin). */
+  function formUbah(k, me, batal) {
+    var judul = h('input', { type: 'text', id: 'u-judul', maxlength: 80, required: true, value: k.judul });
+    var desk = h('textarea', { id: 'u-desk', maxlength: 1000, rows: 6 });
+    desk.value = k.deskripsi || '';
+    var kat = h('select', { id: 'u-kat' }, Object.keys(G.KATEGORI).map(function (x) { return h('option', { value: x, text: G.KATEGORI[x] }); }));
+    kat.value = k.kategori;
+    var lantai = h('input', { type: 'number', id: 'u-lantai', min: 0, max: 200, step: 1, value: String(k.lantai || 0) });
+    var tags = h('input', { type: 'text', id: 'u-tags', value: k.tags.join(', ') });
+    var err = h('div', { class: 'err', role: 'alert' });
+    var simpan = h('button', { type: 'submit', class: 'btn sm primary', text: 'Simpan' });
+    function field(id, label, el, ket) { return h('div', { class: 'field' }, [h('label', { for: id, text: label }), el, ket ? h('small', { text: ket }) : null]); }
+    var f = h('form', { novalidate: true }, [
+      field('u-judul', 'Judul karya', judul, 'Sebutkan tipe, jumlah kamar, atau ukuran. Contoh: Rumah 2 Lantai 4 Kamar 8x12.'),
+      field('u-desk', 'Keterangan', desk),
+      field('u-kat', 'Kategori', kat),
+      field('u-lantai', 'Jumlah lantai', lantai, 'Mezanin dan loteng tidak dihitung sebagai lantai.'),
+      field('u-tags', 'Tag', tags, 'Pisahkan dengan koma, maksimal 6.'),
+      me && me.admin ? null : h('p', { class: 'muted', style: 'font-size:13px;margin:0 0 10px', text: 'Setelah diubah, karya ditinjau moderator lagi sebelum tampil.' }),
+      h('div', { class: 'actions' }, [simpan, h('button', { type: 'button', class: 'btn sm', text: 'Batal', onclick: batal })]),
+      err,
+    ]);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      err.textContent = '';
+      if (judul.value.trim().length < 3) { err.textContent = 'Judul minimal 3 huruf.'; judul.focus(); return; }
+      simpan.disabled = true;
+      G.api('karya/' + encodeURIComponent(k.id) + '/ubah', { json: {
+        judul: judul.value.trim(), deskripsi: desk.value.trim(), kategori: kat.value, lantai: +lantai.value || 0,
+        tags: tags.value.split(/[,#]/).map(function (t) { return t.trim(); }).filter(Boolean),
+      } }).then(function () { history.replaceState(null, '', location.pathname + location.search); location.reload(); })
+        .catch(function (e) { err.textContent = e.message; simpan.disabled = false; });
+    });
+    return f;
   }
 
   Promise.all([G.me(), G.api('karya/' + encodeURIComponent(id)).catch(function (e) { return { error: e }; })]).then(function (x) {
