@@ -90,9 +90,10 @@ test('detail karya: judul unik, canonical, JSON-LD CreativeWork, alt gambar', as
   const r = await get('/karya?id=' + id, KARYA);
   assert.equal(r.status, 200);
   const html = await r.text();
-  assert.match(html, /<title>Denah Rumah Tipe 36 &lt;Minimalis&gt;: 3D &amp; Tampak \| Galeri Octopus<\/title>/);
+  assert.match(html, /<title>Denah Rumah Tipe 36 &lt;Minimalis&gt; \| Galeri Octopus<\/title>/);
   assert.match(html, new RegExp('<link rel="canonical" href="https://galeri.octonaut.id/karya\\?id=' + id + '">'));
   assert.match(html, /name="description" content="Rumah Tipe 36 &lt;Minimalis&gt;: denah rumah tinggal 1 lantai, luas 36 m²/);
+  assert.match(html, /<p class="desc">Teras depan lebar\.<\/p>/); // keterangan lengkap ada di HTML awal
   assert.match(html, /"@type":"CreativeWork"/);
   assert.match(html, /"@type":"BreadcrumbList"/);
   assert.match(html, /\\u003cMinimalis\\u003e/); // JSON-LD aman di dalam <script>
@@ -147,6 +148,7 @@ test('robots.txt mengizinkan gambar karya dan menunjuk peta situs', () => {
 
 test('ringkasan dan JSON-LD aman', () => {
   assert.equal(ringkasKarya({ judul: 'Rumah A', kategori: 'rumah', lantai: 2, luas: 120.55 }), 'Rumah A: denah rumah tinggal 2 lantai, luas 120,6 m², lengkap dengan model 3D, denah tiap lantai, dan tampak.');
+  assert.equal(ringkasKarya({ judul: 'Rumah A', kategori: 'rumah', lantai: 1, luas: 36, deskripsi: 'Dua kamar tidur.' }), 'Rumah A: denah rumah tinggal 1 lantai, luas 36 m². Dua kamar tidur.');
   assert.ok(ringkasKarya({ judul: 'X', kategori: 'rumah', deskripsi: 'kata '.repeat(100) }).length <= 158);
   assert.equal(ldJson({ a: '</script>' }), '{"a":"\\u003c/script\\u003e"}');
 });

@@ -304,3 +304,43 @@ test('model 3D interaktif: disimpan, tampil di detail, disajikan, dan ikut terha
   assert.equal((await call('karya/' + id + '/hapus', { json: {}, cookie: c })).status, 200);
   assert.equal((await call('karya/' + id + '/model3d')).status, 404);
 });
+
+test('ubah oleh admin: isi berganti, tetap tayang, kolom yang tidak dikirim tidak berubah', async () => {
+  const id = await kirimDanSetujui();
+  const adm = await cookieFor('admin@example.com');
+  const r = await call('karya/' + id + '/ubah', { json: { judul: 'Rumah 1 Lantai + Mezanin', lantai: 1, tags: ['Dua Kamar', 'dua kamar'] }, cookie: adm });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.status, 'approved');
+  const k = (await call('karya/' + id)).json.karya;
+  assert.equal(k.judul, 'Rumah 1 Lantai + Mezanin');
+  assert.equal(k.lantai, 1);
+  assert.deepEqual(k.tags, ['dua-kamar']);
+  assert.equal(k.deskripsi, 'Rumah dengan teras lebar.');
+  assert.equal(k.kategori, 'rumah');
+  assert.equal(k.penulis.nama, 'Budi');
+});
+
+test('ubah oleh pemilik biasa: kembali menunggu moderasi', async () => {
+  const id = await kirimDanSetujui();
+  const c = await cookieFor('budi@example.com');
+  assert.equal((await call('karya/' + id + '/ubah', { json: { judul: 'Judul Baru' }, cookie: c })).json.status, 'pending');
+  assert.equal((await call('karya')).json.karya.length, 0);
+  assert.equal((await call('karya/' + id)).status, 404);
+  assert.equal((await call('karya/' + id, { cookie: c })).json.karya.judul, 'Judul Baru');
+});
+
+test('ubah: hak akses dan validasi', async () => {
+  const id = await kirimDanSetujui();
+  const c = await cookieFor('budi@example.com'), adm = await cookieFor('admin@example.com');
+  const u = (json, cookie, over) => call('karya/' + id + '/ubah', { json, cookie, ...over });
+  assert.equal((await u({ judul: 'Diganti' })).status, 401);
+  assert.equal((await u({ judul: 'Diganti' }, await cookieFor('orang@lain.com'))).status, 403);
+  assert.equal((await u({ judul: 'Diganti' }, adm, { csrf: false })).status, 403);
+  assert.equal((await u({ judul: 'a' }, adm)).status, 400);
+  assert.equal((await u({ kategori: 'kapal' }, adm)).status, 400);
+  assert.equal((await call('karya/' + id)).json.karya.judul, 'Rumah Tropis 2 Lantai');
+  // karya yang diturunkan moderator tidak bisa dihidupkan lagi oleh pemiliknya
+  await call('moderasi/' + id, { json: { aksi: 'turunkan', alasan: 'x' }, cookie: adm });
+  assert.equal((await u({ judul: 'Diganti' }, c)).status, 403);
+  assert.equal((await u({ judul: 'Diganti' }, adm)).json.status, 'removed');
+});

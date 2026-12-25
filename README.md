@@ -21,6 +21,9 @@ dan (bila pemilik mengizinkan) mengunduh model LiteBIM-nya.
 5. Admin membuka `/moderasi`: **Setujui & tayangkan**, **Tolak** (dengan alasan), **Turunkan** karya yang
    sudah tayang, atau **Hapus permanen**. Pemilik melihat status dan alasan di `/saya`, dan bisa menghapus
    karyanya sendiri kapan saja.
+6. Judul, keterangan, kategori, tag, dan jumlah lantai bisa diubah dari halaman karya (tombol **Ubah judul &
+   keterangan**, atau **Ubah** di `/saya`). Perubahan oleh admin langsung berlaku. Perubahan oleh pemilik biasa
+   mengembalikan karya ke **Menunggu moderasi**. Karya yang diturunkan hanya bisa diubah admin.
 
 Batas: 10 kiriman per pengguna per 24 jam, maksimal 5 yang menunggu moderasi, 16 gambar per karya,
 1,9 MB per gambar. Gambar dicek dari isi berkasnya (JPEG/PNG/WebP saja). Email pengirim tidak pernah
@@ -31,7 +34,7 @@ tampil di galeri; hanya admin yang melihatnya.
 | Berkas | Isi |
 |---|---|
 | `index.html`, `karya.html`, `kirim.html`, `saya.html`, `moderasi.html` | halaman (JS di `assets/`) |
-| `functions/api/[[path]].js` | API: daftar, detail, gambar, kirim, suka, hapus, moderasi, login |
+| `functions/api/[[path]].js` | API: daftar, detail, gambar, kirim, suka, ubah, hapus, moderasi, login |
 | `functions/_middleware.js` | header keamanan + CSP bernonce |
 | `functions/_lib/` | login Google & cookie sesi (`__Host-galeri`), penyimpanan berkas, skema D1 |
 | `schema.sql` | skema D1 (opsional: API membuat tabel sendiri saat pertama dipakai) |

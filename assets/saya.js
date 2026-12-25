@@ -29,7 +29,7 @@
             h('h3', {}, [h('a', { href: '/karya?id=' + encodeURIComponent(k.id), text: k.judul })]),
             h('div', { class: 'meta' }, [h('span', { class: 'status ' + k.status, text: G.STATUS[k.status] || k.status }), ' · dikirim ' + G.tanggal(k.dibuat), k.status === 'approved' ? ' · 👍 ' + G.angka(k.suka) + ' like' : '']),
             k.alasan ? h('p', { class: 'meta', style: 'margin:6px 0 0' }, ['Catatan moderator: ', k.alasan]) : null,
-            h('div', { class: 'actions', style: 'margin-top:8px' }, [del]),
+            h('div', { class: 'actions', style: 'margin-top:8px' }, [k.status === 'removed' ? null : h('a', { class: 'btn sm', href: '/karya?id=' + encodeURIComponent(k.id) + '#ubah', text: 'Ubah' }), del]),
           ]),
         ]);
         list.appendChild(row);
