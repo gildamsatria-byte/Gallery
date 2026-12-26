@@ -12,7 +12,9 @@ button{cursor:pointer}
 /* header */
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
 .top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
-.logo{display:flex;flex-direction:column;line-height:1;text-decoration:none;color:var(--ink)}
+.logo{display:flex;align-items:center;gap:10px;line-height:1;text-decoration:none;color:var(--ink)}
+.logo img{width:40px;height:auto;flex:none}
+.logo div{display:flex;flex-direction:column}
 .logo b{font:700 12px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.12em;color:var(--accent)}
 .logo span{font:700 24px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em}
 .search{flex:1;min-width:180px;display:flex}
@@ -40,10 +42,16 @@ button{cursor:pointer}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 a.chip:hover{border-color:var(--ink)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 12px;color:var(--muted);font-size:14px;flex-wrap:wrap}
-.bar select{border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:5px 8px}
+.urut{display:inline-flex;border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:3px}
+.urut a{color:var(--ink);text-decoration:none;border-radius:999px;padding:5px 14px;white-space:nowrap}
+.urut a:hover{background:var(--rule)}
+.urut a.on{background:var(--ink);color:var(--paper)}
 
 /* masonry */
 .masonry{column-width:250px;column-gap:16px;padding-bottom:24px}
+/* daftar interaktif: posisi kartu diatur susun() di beranda.js, dari atas ke bawah */
+.masonry.baris{columns:auto;position:relative;padding-bottom:0;margin-bottom:24px}
+.masonry.baris .pin{position:absolute;margin:0}
 .pin{break-inside:avoid;margin:0 0 16px;display:block;text-decoration:none;color:var(--ink)}
 .pin .ph{position:relative;border-radius:16px;overflow:hidden;background:var(--rule);box-shadow:var(--shadow)}
 .pin img{width:100%;height:auto;background:#fff;transition:transform .25s}
@@ -139,10 +147,12 @@ a.chip:hover{border-color:var(--ink)}
 @media (max-width:640px){
   .wrap{padding:0 10px}
   .top .wrap{gap:8px;min-height:52px}
+  .logo{gap:6px}
+  .logo img{width:28px}
   .logo span{font-size:20px}
   .search{order:5;flex-basis:100%}
   .nav a{padding:6px 9px}
-  .masonry{column-count:2;column-width:auto;column-gap:10px}
+  .masonry:not(.baris){column-count:2;column-width:auto;column-gap:10px}
   .pin{margin-bottom:12px}
   .pin .ph{border-radius:12px}
   .pin .like{opacity:1;padding:4px 9px;font-size:12px}

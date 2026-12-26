@@ -88,7 +88,7 @@ tampil di galeri; hanya admin yang melihatnya.
   `<head>` (judul, deskripsi, canonical, Open Graph, JSON-LD) dan blok `<!--isi-->` di `<main>` (H1,
   pengantar, daftar karya dengan tautan dan alt gambar) dari data D1. JavaScript halaman lalu
   menggantikan daftar itu dengan tampilan interaktif; pengantar beranda tetap tampil.
-- Pencarian (`?q=`) dan urutan populer diberi `noindex, follow`. Karya yang tidak ada dijawab 404.
+- Pencarian (`?q=`) dan urutan selain terbaru (`?urut=terlama`, `?urut=populer`) diberi `noindex, follow`. Karya yang tidak ada dijawab 404.
 - `/sitemap.xml` dibuat otomatis (beranda, kategori berisi, semua karya tayang beserta gambarnya).
   `robots.txt` mengizinkan `/api/karya/*/gambar/` supaya gambar bisa diindeks.
 - Bila D1 gagal dibaca, halaman statis tetap dikirim dengan teks SEO bawaan.

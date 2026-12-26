@@ -104,7 +104,10 @@
       G.h('input', { id: 'q', name: 'q', type: 'search', placeholder: 'Cari rumah, villa, nama desainer…', value: G.param('q') || '' }),
     ]);
     var top = G.h('header', { class: 'top' }, [G.h('div', { class: 'wrap' }, [
-      G.h('a', { class: 'logo', href: '/' }, [G.h('b', { text: 'OCTOPUS' }), G.h('span', { text: 'Galeri Desain' })]),
+      G.h('a', { class: 'logo', href: '/' }, [
+        G.h('img', { src: '/assets/logo-mark.svg', width: 40, height: 39, alt: '' }),
+        G.h('div', {}, [G.h('b', { text: 'OCTOPUS' }), G.h('span', { text: 'Galeri Desain' })]),
+      ]),
       opts.noSearch ? null : search, nav, who,
     ])]);
     document.body.insertBefore(top, document.body.firstChild);
