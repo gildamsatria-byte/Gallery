@@ -2,7 +2,7 @@
 //
 // Publik (bila GALERI_PUBLIC bukan "0"):
 //   GET  /api/config                 client ID Google + mode publik
-//   GET  /api/karya                  daftar karya yang sudah disetujui (?urut=terbaru|populer&q=&kategori=&penulis=&hal=)
+//   GET  /api/karya                  daftar karya yang sudah disetujui (?urut=terbaru|terlama|populer&q=&kategori=&penulis=&hal=)
 //   GET  /api/karya/:id              detail karya (yang belum disetujui hanya untuk pemilik dan admin)
 //   GET  /api/karya/:id/gambar/:n    berkas gambar
 //   GET  /api/karya/:id/model        berkas .litebim (hanya bila pemilik mengizinkan unduh)
@@ -33,6 +33,12 @@ import { makeStore, sniffImage, imageSize, MAX_BLOB } from '../_lib/store.js';
 import { rutePesan } from '../_lib/pesan.js';
 
 export const CSRF_VALUE = 'galeri';
+// Urutan daftar karya. id = penentu terakhir supaya halaman berikutnya tidak mengulang/melewatkan karya.
+const URUT = {
+  terbaru: 'k.tayang DESC, k.id',
+  terlama: 'k.tayang ASC, k.id',
+  populer: 'k.suka DESC, k.tayang DESC, k.id',
+};
 const APP_NAME = 'Galeri';
 
 export const KATEGORI = ['rumah', 'ruko', 'kantor', 'sekolah', 'ibadah', 'villa', 'interior', 'lainnya'];
@@ -210,7 +216,8 @@ export async function handle(request, env, { fetchImpl = fetch, waitUntil = () =
   if (r0 === 'karya' && parts.length === 1 && method !== 'POST') {
     if (!canRead()) return fail(401, 'Masuk dulu untuk melihat galeri.');
     const hal = Math.max(0, Math.min(500, parseInt(url.searchParams.get('hal') || '0', 10) || 0));
-    const urut = url.searchParams.get('urut') === 'populer' ? 'k.suka DESC, k.tayang DESC' : 'k.tayang DESC';
+    const pilih = url.searchParams.get('urut');
+    const urut = Object.hasOwn(URUT, pilih) ? URUT[pilih] : URUT.terbaru;
     const where = ["k.status = 'approved'"];
     const args = [];
     const kat = url.searchParams.get('kategori');

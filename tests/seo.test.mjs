@@ -81,8 +81,10 @@ test('beranda: kategori diindeks dengan canonical sendiri, pencarian dan urutan 
   html = await (await get('/?q=tipe', INDEX)).text();
   assert.match(html, /name="robots" content="noindex, follow"/);
   assert.doesNotMatch(html, /<h1>/);
-  html = await (await get('/?urut=populer', INDEX)).text();
-  assert.match(html, /name="robots" content="noindex, follow"/);
+  for (const u of ['populer', 'terlama']) {
+    html = await (await get('/?urut=' + u, INDEX)).text();
+    assert.match(html, /name="robots" content="noindex, follow"/);
+  }
 });
 
 test('detail karya: judul unik, canonical, JSON-LD CreativeWork, alt gambar', async () => {

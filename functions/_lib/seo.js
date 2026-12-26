@@ -149,7 +149,7 @@ export async function seoBeranda(url, env) {
   const kat = KATEGORI[url.searchParams.get('kategori')] ? url.searchParams.get('kategori') : '';
   const q = (url.searchParams.get('q') || '').trim();
   const penulis = (url.searchParams.get('penulis') || '').trim().slice(0, 40);
-  const urut = url.searchParams.get('urut') === 'populer';
+  const urut = ['populer', 'terlama'].includes(url.searchParams.get('urut'));
   const pub = isPublic(env);
 
   let rows = [];

@@ -385,3 +385,18 @@ test('ubah: hak akses dan validasi', async () => {
   assert.equal((await u({ judul: 'Diganti' }, c)).status, 403);
   assert.equal((await u({ judul: 'Diganti' }, adm)).json.status, 'removed');
 });
+
+test('urutan daftar: terbaru, terlama, like terbanyak', async () => {
+  const ids = [];
+  for (const [i, suka] of [[0, 1], [1, 5], [2, 0]]) {
+    const id = await kirimDanSetujui('budi@example.com', { judul: 'Rumah ' + i });
+    await env.GALERI_DB.prepare('UPDATE karya SET tayang = ?, suka = ? WHERE id = ?').bind(NOW + i * 1000, suka, id).run();
+    ids.push(id);
+  }
+  const urut = async (u) => (await call('karya' + u)).json.karya.map((k) => ids.indexOf(k.id));
+  assert.deepEqual(await urut(''), [2, 1, 0]);
+  assert.deepEqual(await urut('?urut=terbaru'), [2, 1, 0]);
+  assert.deepEqual(await urut('?urut=terlama'), [0, 1, 2]);
+  assert.deepEqual(await urut('?urut=populer'), [1, 0, 2]);
+  assert.deepEqual(await urut('?urut=toString'), [2, 1, 0]);
+});
